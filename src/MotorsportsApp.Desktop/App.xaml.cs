@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Windows;
@@ -14,11 +15,14 @@ public partial class App : Application
     private HttpClient? client;
     private WorkbenchViewModel? workbench;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
+        var startup = Stopwatch.StartNew();
         base.OnStartup(e);
-        var storage = new LocalStorage(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MotorsportsWorkbench"));
+        var smokeFolder = e.Args is ["--smoke-test", var folder] ? Path.GetFullPath(folder) : null;
+        var storage = new LocalStorage(smokeFolder is null ? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MotorsportsWorkbench")
+            : Path.Combine(smokeFolder, "profile"));
         DispatcherUnhandledException += (_, args) =>
             storage.Log("error", "dispatcher_unhandled", args.Exception.GetType().Name);
         client = new HttpClient(new SocketsHttpHandler
@@ -32,8 +36,11 @@ public partial class App : Application
         client.DefaultRequestHeaders.UserAgent.ParseAdd("MotorsportsWorkbench/0.2");
         var transport = new ProviderTransport(client, storage);
         workbench = new WorkbenchViewModel(new OpenF1Archive(transport), new JolpicaArchive(transport), storage);
-        MainWindow = new MainWindow(workbench, storage);
-        MainWindow.Show();
+        var window = new MainWindow(workbench, storage);
+        MainWindow = window;
+        window.Show();
+        if (smokeFolder is not null)
+            Shutdown(await DesktopSmoke.RunAsync(window, workbench, smokeFolder, startup));
     }
 
     protected override void OnExit(ExitEventArgs e)

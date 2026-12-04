@@ -6,10 +6,18 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <ApplicationIcon>Assets/Workbench.ico</ApplicationIcon>
+    <AssemblyName>MotorsportsWorkbench</AssemblyName>
     <AssemblyTitle>Motorsports Workbench</AssemblyTitle>
     <Product>Motorsports Workbench</Product>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BuildPortable)' == 'true'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <NuGetLockFilePath>packages.portable.lock.json</NuGetLockFilePath>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../MotorsportsApp.Core/MotorsportsApp.Core.csproj" />

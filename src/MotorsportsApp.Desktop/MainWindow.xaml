@@ -301,7 +301,7 @@
                           AutomationProperties.Name="Replay speed multiplier">
                     <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding StringFormat={}{0}×}"/></DataTemplate></ComboBox.ItemTemplate>
                 </ComboBox>
-                <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding Status}" Style="{StaticResource Meta}"
+                <TextBlock x:Name="StatusLine" Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding Status}" Style="{StaticResource Meta}"
                            AutomationProperties.LiveSetting="Polite" TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/>
                 <Button Grid.Row="1" Grid.Column="3" Content="Cancel" Click="CancelClick" Padding="6,1" MinHeight="0"
                         Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}"/>

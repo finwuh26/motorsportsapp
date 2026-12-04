@@ -151,10 +151,10 @@ public sealed class TracePlot : FrameworkElement
             var top = Top + i * Band;
             drawing.DrawLine(PlotStyle.Grid, new Point(Left, top), new Point(Left + PlotWidth, top));
             PlotStyle.Text(this, drawing, channel.Name, 5, top + 5);
-            if (Band >= 33 && channel.Unit.Length > 0)
-                PlotStyle.Text(this, drawing, channel.Unit, 5, top + 18);
             var maximum = Math.Max(channel.DefaultMaximum,
                 Math.Max(Maximum(TraceA, channel), Maximum(TraceB, channel)));
+            if (Band >= 33)
+                PlotStyle.Text(this, drawing, $"{maximum:0} {channel.Unit}".TrimEnd(), 5, top + 18);
             DrawSignal(drawing, TraceA, channel, top, maximum, PlotStyle.A);
             DrawSignal(drawing, TraceB, channel, top, maximum, PlotStyle.B);
         }

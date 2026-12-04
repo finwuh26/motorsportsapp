@@ -71,7 +71,7 @@ public partial class MainWindow : Window
                 ResizeSidebar();
                 break;
             case nameof(WorkbenchViewModel.Status):
-                if (UIElementAutomationPeer.FromElement(this) is { } peer)
+                if (UIElementAutomationPeer.FromElement(StatusLine) is { } peer)
                     peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
                 break;
         }
@@ -86,7 +86,7 @@ public partial class MainWindow : Window
 
     private void ResizeSidebar()
     {
-        var available = Math.Max(0, ActualWidth - 48 - 546);
+        var available = Math.Max(0, ActualWidth - 48 - 666);
         ControlColumn.Width = new GridLength(viewModel.ShowControl ? Math.Min(viewModel.SidebarWidth, available) : 0);
     }
 
@@ -184,10 +184,17 @@ public partial class MainWindow : Window
         stack.Children.Add(close);
         var dialog = new Window
         {
-            Owner = this, Title = "Workbench controls", Background = (System.Windows.Media.Brush)FindResource("Panel"),
-            Foreground = Foreground, FontFamily = FontFamily, FontSize = FontSize, Content = stack,
+            Owner = this, Title = "Workbench controls", WindowStyle = WindowStyle.None, Background = (System.Windows.Media.Brush)FindResource("Panel"),
+            Foreground = Foreground, FontFamily = FontFamily, FontSize = FontSize,
+            Content = new Border { BorderBrush = (System.Windows.Media.Brush)FindResource("Border"),
+                BorderThickness = new Thickness(1), Child = stack },
             SizeToContent = SizeToContent.WidthAndHeight, ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
+        };
+        stack.MouseLeftButtonDown += (_, args) =>
+        {
+            if (args.ChangedButton == MouseButton.Left && args.GetPosition(stack).Y < 29)
+                dialog.DragMove();
         };
         close.Click += (_, _) => dialog.Close();
         dialog.ShowDialog();

@@ -1,0 +1,97 @@
+using System.Diagnostics;
+using System.Globalization;
+using MotorsportsApp.Data;
+using MotorsportsApp.Models.Domain;
+using MotorsportsApp.Services.Analysis;
+using MotorsportsApp.Services.ApiClients;
+
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+if (args is ["--public-apis"])
+{
+    await ProbePublicApis();
+    return;
+}
+Console.WriteLine($"Runtime: {Environment.Version} / {Environment.OSVersion}");
+var start = Stopwatch.StartNew();
+var demo = DemoSession.Create();
+var replay = new Replay(demo);
+var empty = new HashSet<string>();
+_ = replay.At(demo.Session.DateStart, empty, empty);
+Console.WriteLine($"First demo build + frame: {start.Elapsed.TotalMilliseconds:0.00} ms");
+var drivers = Enumerable.Range(1, 22).Select(i => new Driver(i, $"D{i}", $"Driver {i}", null, null)).ToArray();
+const int ticks = 2700; // 3 hours at the documented, approximately four-second race interval cadence.
+var positions = new Position[drivers.Length * ticks];
+var intervals = new Interval[positions.Length];
+for (var tick = 0; tick < ticks; tick++)
+{
+    var date = demo.Session.DateStart.AddSeconds(tick * 4d);
+    for (var i = 0; i < drivers.Length; i++)
+    {
+        var at = tick * drivers.Length + i;
+        positions[at] = new(i + 1, date, i + 1);
+        intervals[at] = new(i + 1, date, null, null);
+    }
+}
+var large = demo with
+{
+    Drivers = drivers, Positions = positions, Intervals = intervals,
+    Session = demo.Session with { DateEnd = demo.Session.DateStart.AddHours(3) }
+};
+start.Restart();
+replay = new Replay(large);
+Console.WriteLine($"Index 22 drivers / {positions.Length + intervals.Length:N0} timing messages: {start.Elapsed.TotalMilliseconds:0.00} ms");
+for (var i = 0; i < 500; i++)
+    _ = replay.At(large.Session.DateStart.AddSeconds(i * 13 % 10800), empty, empty);
+var times = new double[10000];
+var allocated = GC.GetAllocatedBytesForCurrentThread();
+for (var i = 0; i < times.Length; i++)
+{
+    var before = Stopwatch.GetTimestamp();
+    _ = replay.At(large.Session.DateStart.AddSeconds(i * 23 % 10800), empty, empty);
+    times[i] = Stopwatch.GetElapsedTime(before).TotalMicroseconds;
+}
+allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+Array.Sort(times);
+Console.WriteLine($"Replay frame p50/p95: {times[5000]:0.00} / {times[9500]:0.00} μs; {allocated / times.Length:N0} allocated bytes/frame");
+Console.WriteLine($"Headless process peak working set: {Process.GetCurrentProcess().PeakWorkingSet64 / 1048576d:0.00} MiB");
+
+static async Task ProbePublicApis()
+{
+    var path = Path.Combine(Path.GetTempPath(), "motorsports-probe-" + Guid.NewGuid().ToString("N"));
+    using var client = new HttpClient(new SocketsHttpHandler
+    {
+        AutomaticDecompression = System.Net.DecompressionMethods.GZip,
+        UseCookies = false,
+        AllowAutoRedirect = false
+    });
+    using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+    var token = timeout.Token;
+    try
+    {
+        var provider = new ProviderTransport(client, new LocalStorage(path));
+        var archive = new OpenF1Archive(provider);
+        var jolpica = new JolpicaArchive(provider);
+        var seasons = jolpica.StandingsAsync(2024, false, token);
+        var calendar = jolpica.CalendarAsync(2024, token);
+        var catalog = await archive.SessionsAsync(2023, token);
+        var session = catalog.Value.Single(item => item.SessionKey == 9165);
+        var (race, status) = await archive.SessionAsync(session, token);
+        Console.WriteLine($"OpenF1 key {session.SessionKey}: {race.Drivers.Length} drivers, {race.Positions.Length} positions, {race.Intervals.Length} intervals, {race.Laps.Length} laps, {race.Stints.Length} stints, {race.Weather.Length} weather, {race.Messages.Length} messages, {race.PitStops.Length} pits ({status})");
+        var driver = race.Drivers.Single(item => item.DriverNumber == 55);
+        var lap = race.Laps.Single(item => item.DriverNumber == 55 && item.LapNumber == 12);
+        var trace = await archive.TraceAsync(race.Session, driver, lap, includeRoute: true, token);
+        Console.WriteLine($"OpenF1 car 55 lap 12: {trace.Value.Samples.Length} car samples and {trace.Value.Route.Length} location points");
+        var standings = await seasons;
+        var races = await calendar;
+        Console.WriteLine($"Jolpica 2024: {standings.Value.Length} driver standings, {races.Value.Length} races");
+        if (race.Positions.Length == 0 || race.Intervals.Length == 0 || race.PitStops.Length == 0
+            || trace.Value.Samples.Length == 0 || trace.Value.Route.Length == 0
+            || standings.Value.Length == 0 || races.Value.Length == 0)
+            Environment.ExitCode = 1;
+    }
+    finally
+    {
+        if (Directory.Exists(path))
+            Directory.Delete(path, recursive: true);
+    }
+}
