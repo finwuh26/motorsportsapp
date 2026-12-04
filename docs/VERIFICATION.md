@@ -13,7 +13,7 @@ Release build on Linux x64, .NET 10.0.15, AMD EPYC 9V74 cloud host. One local ru
 | Allocated managed bytes per frame | 2,725 |
 | Peak working set of the headless benchmark process | 55.84 MiB |
 
-These results cover the engine. The Windows smoke job measures first WPF layout and working set after visiting the four tabs. Older Windows hardware, cold-start distribution and long-running GUI memory require dedicated testing.
+These results cover the engine. On [Windows Server 2022 CI](https://github.com/finwuh26/motorsportsapp/actions/runs/47445821956), first WPF layout took 1,085 ms from application startup and working set after visiting and capturing all four workspaces was 242.6 MiB. The layout timer starts in WPF startup and excludes native bundle extraction. The working-set figure includes screenshot buffers. Older Windows hardware, cold-start distribution and long-running GUI memory require dedicated testing.
 
 ## Provider integration
 
@@ -24,5 +24,5 @@ The opt-in public probe read OpenF1's 2023 Singapore Grand Prix (session 9165). 
 - The baseline restore reported high-severity advisories for SQLitePCLRaw, Microsoft.Extensions.Caching.Memory and System.Text.Json. The redesigned app removes EF, the old cache package and the separately pinned JSON package, and resolves SQLitePCLRaw 2.1.13 with the .NET 10.0.15 runtime.
 - The redesigned dependency graph had no advisories reported by NuGet during the audit. Runtime updates still require rebuilding self-contained artifacts.
 - A redacted Gitleaks scan checked all fetched refs and every one of the 18 original commit snapshots. No matches were found. Secret scanning cannot establish that no secret was ever present.
-- Offline regression tests cover replay time boundaries, sample provenance, CSV injection, OpenF1 response schemas and cache reuse, stale-cache backoff, cancellation, Jolpica parsing and signed-manifest tampering.
-- Cross-compilation produced Windows PE executables. See the [CI workflow](../.github/workflows/ci.yml) for the Windows host checks. Production signing, supported Windows 10 testing and an interactive tray and accessibility walkthrough remain pending.
+- Ten offline regression tests cover replay time boundaries, sample provenance, CSV injection, OpenF1 response schemas and cache reuse, stale-cache backoff, cancellation, Jolpica parsing and signed-manifest tampering.
+- Cross-compilation produced Windows PE executables. The portable executable and NSIS installer matched across two consecutive unsigned builds from the same checkout. Windows CI passed workbench launch, replay, workspace rendering, and silent install and uninstall. Production signing, client Windows 10 and 11 tests, and an interactive tray and accessibility walkthrough remain pending.

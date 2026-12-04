@@ -71,10 +71,10 @@
             </StackPanel>
             <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,13,0,0">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <ComboBox ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}" DisplayMemberPath="DisplayName"
-                          IsEnabled="{Binding IsIdle}" AutomationProperties.Name="Completed OpenF1 sessions" MaxWidth="630"
+                <ComboBox ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}" DisplayMemberPath="DisplayName" Tag="Find sessions to choose an archive"
+                          IsEnabled="{Binding IsIdle}" AutomationProperties.Name="Completed OpenF1 sessions"
                           HorizontalAlignment="Stretch"/>
-                <Button Grid.Column="1" Content="Open archive" Command="{Binding OpenArchiveCommand}" IsEnabled="{Binding IsIdle}" Margin="6,0,0,0"/>
+                <Button Grid.Column="1" Content="Open archive" Command="{Binding OpenArchiveCommand}" IsEnabled="{Binding CanOpenArchive}" Margin="6,0,0,0"/>
                 <Button Grid.Column="2" Content="Export ▾" Click="ExportMenuClick" Margin="6,0,0,0" AutomationProperties.Name="Export data">
                     <Button.ContextMenu>
                         <ContextMenu>
@@ -123,13 +123,20 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="TEAM" Binding="{Binding Driver.TeamName}" Width="2*" MinWidth="75"/>
+                                    <DataGridTemplateColumn Header="TEAM" Width="2*" MinWidth="90">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Driver.TeamName}" ToolTip="{Binding Driver.TeamName}"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="GAP" Binding="{Binding Gap, TargetNullValue=—}" Width="70"/>
                                     <DataGridTextColumn Header="INT" Binding="{Binding Interval, TargetNullValue=—}" Width="70"/>
-                                    <DataGridTextColumn Header="LAST" Binding="{Binding Last}" Width="66"/>
-                                    <DataGridTextColumn Header="S1" Binding="{Binding S1}" Width="56"/>
-                                    <DataGridTextColumn Header="S2" Binding="{Binding S2}" Width="56"/>
-                                    <DataGridTextColumn Header="S3" Binding="{Binding S3}" Width="56"/>
+                                    <DataGridTextColumn Header="LAST" Binding="{Binding Last}" Width="66" ElementStyle="{StaticResource TimingNumber}"/>
+                                    <DataGridTextColumn Header="S1" Binding="{Binding S1}" Width="54" ElementStyle="{StaticResource TimingNumber}"/>
+                                    <DataGridTextColumn Header="S2" Binding="{Binding S2}" Width="54" ElementStyle="{StaticResource TimingNumber}"/>
+                                    <DataGridTextColumn Header="S3" Binding="{Binding S3}" Width="54" ElementStyle="{StaticResource TimingNumber}"/>
                                     <DataGridTextColumn Header="TYRE" Binding="{Binding Compound, TargetNullValue=—}" Width="84"/>
                                     <DataGridTextColumn Header="AGE" Binding="{Binding TyreAge, TargetNullValue=—}" Width="44"/>
                                 </DataGrid.Columns>
@@ -214,7 +221,7 @@
                                 <TextBlock Text="Tyre strategy" Style="{StaticResource Caption}"/>
                                 <TextBlock Text="Stints by lap · full session" Style="{StaticResource Meta}"/>
                             </StackPanel>
-                            <ListBox ItemsSource="{Binding Strategy}" Background="Transparent" BorderThickness="0"
+                            <ListBox ItemsSource="{Binding Strategy}" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Text}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Tyre stint history">
                                 <ListBox.ItemContainerStyle>
                                     <Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
@@ -293,7 +300,7 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Button Content="{Binding PlaybackLabel}" Style="{StaticResource Primary}" Command="{Binding TogglePlaybackCommand}"
                         IsEnabled="{Binding IsIdle}" Width="76" ToolTip="Play or pause replay (Ctrl+P)"/>
-                <Slider Grid.Column="1" Minimum="0" Maximum="{Binding Duration}" Value="{Binding Cursor, Mode=TwoWay}"
+                <Slider x:Name="ReplaySlider" Grid.Column="1" Minimum="0" Maximum="{Binding Duration}" Value="{Binding Cursor, Mode=TwoWay}"
                         VerticalAlignment="Center" Margin="12,0" SmallChange="1" LargeChange="15" IsMoveToPointEnabled="True"
                         AutomationProperties.Name="Replay timeline"/>
                 <TextBlock Grid.Column="2" Text="{Binding Clock}" Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="0,0,12,0"/>

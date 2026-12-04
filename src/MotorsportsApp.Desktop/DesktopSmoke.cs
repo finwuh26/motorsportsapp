@@ -35,6 +35,9 @@ internal static class DesktopSmoke
             model.TogglePlaybackCommand.Execute(null);
             if (model.Cursor <= startCursor)
                 throw new InvalidOperationException("Replay did not advance.");
+            if (window.FindName("ReplaySlider") is not System.Windows.Controls.Slider timeline ||
+                Math.Abs(timeline.Value - model.Cursor) > .01 || Math.Abs(timeline.Maximum - model.Duration) > .01)
+                throw new InvalidOperationException("The playback cursor did not propagate to the timeline.");
             model.Cursor = startCursor;
             string[] tabs = ["timing", "telemetry", "strategy", "championship"];
             for (var i = 0; i < tabs.Length; i++)

@@ -96,6 +96,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     public string PlaybackLabel => IsPlaying ? "Pause" : "Play";
     public string FavouritesLabel => SelectedRow?.Favourite == true ? "★  Favourite" : "☆  Favourite";
     public bool IsIdle => !IsBusy;
+    public bool CanOpenArchive => IsIdle && SelectedSession is not null;
     public int[] ArchiveYears { get; } = Enumerable.Range(2023, Math.Max(1, DateTime.UtcNow.Year - 2022)).Reverse().ToArray();
     public int[] StandingsYears { get; } = Enumerable.Range(1950, DateTime.UtcNow.Year - 1949).Reverse().ToArray();
     public double[] PlaybackRates { get; } = [1, 4, 8, 16, 32];
@@ -112,7 +113,12 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
 
     partial void OnCursorChanged(double value) => UpdateFrame();
     partial void OnIsPlayingChanged(bool value) => OnPropertyChanged(nameof(PlaybackLabel));
-    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(IsIdle));
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsIdle));
+        OnPropertyChanged(nameof(CanOpenArchive));
+    }
+    partial void OnSelectedSessionChanged(SessionInfo? value) => OnPropertyChanged(nameof(CanOpenArchive));
     partial void OnSelectedRowChanged(TimingRow? value) => OnPropertyChanged(nameof(FavouritesLabel));
     partial void OnDriverAChanged(Driver? value)
     {
