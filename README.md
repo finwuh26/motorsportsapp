@@ -1,9 +1,10 @@
 # Motorsports Workbench
 
-A native Windows workbench for reviewing Formula 1 sessions. Replay timing, inspect car traces, compare stints and look up championship results. The app opens into a fully offline, clearly labelled fictional race.
+A native Windows workbench for following and reviewing Formula 1 sessions. Replay timing, inspect car traces, compare stints and look up championship results. The app opens into a fully offline, clearly labelled fictional race.
 
 | Workspace | What you can do |
 | --- | --- |
+| Live | Discover current sessions and follow OpenF1 timing with your own live-access token. |
 | Timing | Scrub and replay recorded positions, gaps and intervals. Inspect lap and sector splits, tyre age, weather and race control. Flag favourite drivers and teams. |
 | Telemetry | Compare car channels by elapsed time or estimated lap progress. Inspect a sector-aligned time delta, linked GPS trace and available mini-sector status. |
 | Strategy | Compare full-session tyre stints and pit windows. Review pit-lane and stationary times where recorded. |
@@ -30,15 +31,19 @@ An OpenF1 archive fetch can take several seconds. Previously fetched feeds can b
 
 | Shortcut | Action |
 | --- | --- |
-| Ctrl+1 through Ctrl+6 | Switch workspace |
+| Ctrl+1 through Ctrl+7 | Switch workspace |
 | Ctrl+P | Play or pause |
 | Ctrl+D | Return to the offline demonstration |
-| Esc | Cancel a provider request |
+| Esc | Cancel a provider request or disconnect in Live |
 | Left and right arrows | Inspect a focused plot or move the replay slider |
+
+## Live timing
+
+Open **Live**, add an OpenF1 access token, choose a discovered session and select **Start live**. Live access requires a provider account with live permissions. Read the [live setup and polling guide](docs/LIVE.md).
 
 ## Project status
 
-Historical review and offline demo are the shipping modes. Live access, higher-fidelity positioning and signed automatic delivery are on the [public roadmap](FEATURES.md). [Data coverage and terms](docs/DATA-SOURCES.md), [lap analysis methodology](docs/LAP-ANALYSIS.md), [architecture](ARCHITECTURE.md), [verification](docs/VERIFICATION.md) and the [changelog](CHANGELOG.md) describe the implementation in detail.
+Live timing, historical review and the offline demo are available in this preview. Higher-fidelity positioning and signed automatic delivery are on the [public roadmap](FEATURES.md). [Data coverage and terms](docs/DATA-SOURCES.md), [lap analysis methodology](docs/LAP-ANALYSIS.md), [architecture](ARCHITECTURE.md), [verification](docs/VERIFICATION.md) and the [changelog](CHANGELOG.md) describe the implementation in detail.
 
 [Build locally](BUILD.md) · [Develop](DEVELOPMENT.md) · [Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md)
 

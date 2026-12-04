@@ -12,16 +12,18 @@ Unicode True
     !define OUTPUT "artifacts/MotorsportsWorkbench-Setup-${VERSION}-win-x64.exe"
 !endif
 
-Name "Motorsports Workbench"
+!define PRODUCT_NAME "Motorsports Workbench"
+Name "${PRODUCT_NAME}"
+BrandingText "${PRODUCT_NAME} ${VERSION}"
 OutFile "${OUTPUT}"
-InstallDir "$LOCALAPPDATA\Programs\Motorsports Workbench"
+InstallDir "$LOCALAPPDATA\Programs\${PRODUCT_NAME}"
 InstallDirRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MotorsportsWorkbench" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 SetDateSave off
 ManifestDPIAware true
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey /LANG=1033 "ProductName" "Motorsports Workbench"
+VIAddVersionKey /LANG=1033 "ProductName" "${PRODUCT_NAME}"
 VIAddVersionKey /LANG=1033 "FileDescription" "Per-user Windows installer"
 VIAddVersionKey /LANG=1033 "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "MotorsportsApp Contributors"
@@ -56,8 +58,8 @@ Section "Install"
         Abort
     File "${INPUT}/LICENSE.txt"
     WriteUninstaller "$INSTDIR\Uninstall.exe"
-    CreateShortCut "$SMPROGRAMS\Motorsports Workbench.lnk" "$INSTDIR\MotorsportsWorkbench.exe"
-    WriteRegStr HKCU "${APP_KEY}" "DisplayName" "Motorsports Workbench"
+    CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}.lnk" "$INSTDIR\MotorsportsWorkbench.exe"
+    WriteRegStr HKCU "${APP_KEY}" "DisplayName" "${PRODUCT_NAME}"
     WriteRegStr HKCU "${APP_KEY}" "DisplayVersion" "${VERSION}"
     WriteRegStr HKCU "${APP_KEY}" "DisplayIcon" "$INSTDIR\MotorsportsWorkbench.exe"
     WriteRegStr HKCU "${APP_KEY}" "Publisher" "MotorsportsApp Contributors"
@@ -77,7 +79,7 @@ Section "Uninstall"
         Abort
     Delete "$INSTDIR\LICENSE.txt"
     Delete "$INSTDIR\Uninstall.exe"
-    Delete "$SMPROGRAMS\Motorsports Workbench.lnk"
+    Delete "$SMPROGRAMS\${PRODUCT_NAME}.lnk"
     DeleteRegKey HKCU "${APP_KEY}"
     RMDir "$INSTDIR"
 SectionEnd

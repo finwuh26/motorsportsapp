@@ -21,3 +21,5 @@ Storage lives under `%LOCALAPPDATA%\MotorsportsWorkbench`. Raw response payloads
 The Windows x64 artifact is built from the pinned SDK and checked-in lock files. A portable bundle embeds the desktop runtime and extracts native dependencies as needed. NSIS packages the same portable artifact for per-user installation.
 
 The stable update protocol starts with [the manifest verifier](docs/UPDATES.md). A signing key, delivery location and installer consent flow are release tasks.
+
+Live session discovery and polling run on a separate view model and bounded timing state. The HTTP transport shares OpenF1 pacing between archival and live requests, and live responses bypass the cache. [Read the live flow](docs/LIVE.md).

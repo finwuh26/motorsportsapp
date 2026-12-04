@@ -2,7 +2,14 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Changes are recorded here before release.
 
-## 0.3.0 (unreleased)
+## 0.4.0 (unreleased)
+
+- Added a Live workspace with authenticated session discovery, timing, intervals, last completed lap splits, stints, weather, and race control.
+- Added distinct waiting, receiving, stale, reconnecting and disconnected states. Live polling uses the existing OpenF1 rate gate and bypasses the archive cache.
+- Unified the main window, access dialog, tray, executable and installer around the Workbench name and icon.
+- Added authenticated provider fixtures and a Windows smoke check for isolation between historical replay and Live.
+
+## 0.3.0
 
 - Added a sector-aligned, speed-integrated lap progress axis and B-minus-A delta. Elapsed time stays available if a trace is sparse, includes a pit visit, or lacks matching sectors.
 - Linked the primary GPS trace to the telemetry inspection cursor.
