@@ -75,7 +75,15 @@ public static class DemoSession
         ];
         return new(new(0, "Demo Race", "Race", "Meridian Circuit", null, 2026, Start, end),
             drivers, positions.ToArray(), intervals.ToArray(), laps.ToArray(), stints.ToArray(), weather,
-            messages, pits.ToArray(), IsSample: true);
+            messages, pits.ToArray(), IsSample: true)
+        {
+            StartingGrid = drivers.Select((driver, index) => new GridSlot(driver.DriverNumber, index + 1)).ToArray(),
+            Results = positions.TakeLast(drivers.Length).OrderBy(position => position.Rank)
+                .Select(position => new SessionResult(position.DriverNumber, position.Rank, 12,
+                    new[] { 25d, 18, 15, 12, 10, 8, 6, 4 }[position.Rank - 1],
+                    intervals.Last(interval => interval.DriverNumber == position.DriverNumber).GapToLeader,
+                    false, false, false)).ToArray()
+        };
     }
 
     public static LapTrace Trace(Driver driver, Lap lap)

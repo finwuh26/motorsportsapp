@@ -37,6 +37,27 @@ public static class Export
         return Encoding.UTF8.GetBytes(output.ToString());
     }
 
+    public static byte[] DeltaCsv(SessionData data, LapComparison comparison)
+    {
+        var output = new StringBuilder("source,session_key,method,driver_a,lap_a,driver_b,lap_b,estimated_lap_percent,elapsed_a_s,elapsed_b_s,delta_b_minus_a_s\r\n");
+        foreach (var point in comparison.Points)
+            Append(output, data.Source, data.Session.SessionKey, "speed_integrated_sector_aligned_v1",
+                comparison.A.Driver.DriverNumber, comparison.A.Lap.LapNumber, comparison.B.Driver.DriverNumber,
+                comparison.B.Lap.LapNumber, Math.Round(point.Progress * 100, 4), Math.Round(point.SecondsA, 4),
+                Math.Round(point.SecondsB, 4), Math.Round(point.Delta, 4));
+        return Encoding.UTF8.GetBytes(output.ToString());
+    }
+
+    public static byte[] PaceCsv(SessionData data, IReadOnlyList<PaceSeries> series)
+    {
+        var output = new StringBuilder("source,session_key,series,driver_number,lap,lap_seconds,compound,pit_lane,opening_race_lap\r\n");
+        for (var index = 0; index < series.Count; index++)
+        foreach (var point in series[index].Points)
+            Append(output, data.Source, data.Session.SessionKey, index == 0 ? "A" : "B", series[index].Driver?.DriverNumber,
+                point.Lap, point.Seconds, point.Compound, point.PitLane ? 1 : 0, point.OpeningLap ? 1 : 0);
+        return Encoding.UTF8.GetBytes(output.ToString());
+    }
+
     private static void Append(StringBuilder output, params object?[] fields)
     {
         for (var i = 0; i < fields.Length; i++)

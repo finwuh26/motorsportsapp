@@ -172,7 +172,7 @@ public partial class MainWindow : Window
         stack.Children.Add(new TextBlock { Text = "Workbench controls", FontSize = 22, FontWeight = FontWeights.SemiBold });
         stack.Children.Add(new TextBlock
         {
-            Text = "Ctrl+1–4  Switch workspace\nCtrl+P  Play or pause\nCtrl+D  Open the demo\nEsc  Cancel provider requests\nArrow keys  Inspect a focused chart or timeline",
+            Text = "Ctrl+1–6  Switch workspace\nCtrl+P  Play or pause\nCtrl+D  Open the demo\nEsc  Cancel provider requests\nArrow keys  Inspect a focused chart or timeline",
             Margin = new Thickness(0, 12, 0, 10),
             TextWrapping = TextWrapping.Wrap
         });
@@ -218,6 +218,29 @@ public partial class MainWindow : Window
             return;
         }
         await SaveExport("telemetry", "csv", () => Export.TelemetryCsv(data, traces));
+    }
+
+    private async void DeltaExportClick(object sender, RoutedEventArgs e)
+    {
+        if (viewModel.Comparison is not { } comparison)
+        {
+            viewModel.Status = viewModel.ComparisonNote;
+            return;
+        }
+        var data = viewModel.Data;
+        await SaveExport("lap-delta", "csv", () => Export.DeltaCsv(data, comparison));
+    }
+
+    private async void PaceExportClick(object sender, RoutedEventArgs e)
+    {
+        var data = viewModel.Data;
+        var series = new[] { viewModel.PaceA, viewModel.PaceB };
+        if (series.All(pace => pace.Points.Length == 0))
+        {
+            viewModel.Status = "No lap times match the pace selection.";
+            return;
+        }
+        await SaveExport("lap-pace", "csv", () => Export.PaceCsv(data, series));
     }
 
     private async void JsonExportClick(object sender, RoutedEventArgs e)

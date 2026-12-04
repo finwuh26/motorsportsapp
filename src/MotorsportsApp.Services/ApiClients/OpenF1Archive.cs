@@ -17,17 +17,34 @@ public sealed class OpenF1Archive(ProviderTransport transport, TimeProvider? clo
         Converters = { new IntervalValueConverter() }
     };
 
-    public Task<ProviderResult<SessionInfo[]>> SessionsAsync(int year, CancellationToken token)
+    public async Task<ProviderResult<SessionInfo[]>> SessionsAsync(int year, CancellationToken token)
     {
         if (year < 2023 || year > clock.GetUtcNow().Year)
             throw new ArgumentOutOfRangeException(nameof(year));
         var latestAllowed = clock.GetUtcNow().AddMinutes(-30);
-        return Fetch("sessions", FormattableString.Invariant($"year={year}"), TimeSpan.FromHours(4),
+        var catalog = await Fetch("sessions", FormattableString.Invariant($"year={year}"), TimeSpan.FromHours(4),
             (SessionInfo item) => item.SessionKey > 0 && item.Year == year && !item.IsCancelled
                 && item.DateStart.Year >= 2023 && item.DateEnd <= latestAllowed && item.DateEnd > item.DateStart
                 && item.DateEnd - item.DateStart <= TimeSpan.FromHours(8) && IsText(item.SessionName, 100)
-                && IsText(item.CircuitShortName, 100), token);
+                && IsText(item.CircuitShortName, 100), token).ConfigureAwait(false);
+        var weekends = catalog.Value.Where(item => item.MeetingKey is > 0).ToLookup(item => item.MeetingKey);
+        return catalog with { Value = catalog.Value.Select(item =>
+        {
+            if (item.MeetingKey is not > 0)
+                return item;
+            var qualifying = weekends[item.MeetingKey]
+                .Where(other => other.DateStart < item.DateStart && QualifiesFor(item.SessionName, other.SessionName))
+                .MaxBy(other => other.DateStart);
+            return item with { GridSessionKey = qualifying?.SessionKey };
+        }).ToArray() };
     }
+
+    private static bool QualifiesFor(string? race, string? other) => race switch
+    {
+        "Race" => other == "Qualifying",
+        "Sprint" => other is "Sprint Shootout" or "Sprint Qualifying",
+        _ => false
+    };
 
     public async Task<(SessionData Data, string Status)> SessionAsync(SessionInfo session, CancellationToken token)
     {
@@ -61,19 +78,29 @@ public sealed class OpenF1Archive(ProviderTransport transport, TimeProvider? clo
             && ValidTime(item.Date) && item.LapNumber is >= 1 and <= 600
             && InRange(item.PitDuration, 0, 3600) && InRange(item.StopDuration, 0, 3600)
             && InRange(item.LaneDuration, 0, 3600), token));
-        var intervals = string.Equals(session.SessionType, "Race", StringComparison.OrdinalIgnoreCase)
+        var isRace = string.Equals(session.SessionType, "Race", StringComparison.OrdinalIgnoreCase);
+        var resultAge = clock.GetUtcNow() - session.DateEnd < TimeSpan.FromDays(2)
+            ? TimeSpan.FromMinutes(10) : TimeSpan.FromHours(12);
+        var results = Optional(Fetch("session_result", query, resultAge, (ResultRow item) => ValidDriver(item.DriverNumber)
+            && item.Position is null or (>= 1 and <= 100) && item.NumberOfLaps is null or (>= 0 and <= 600)
+            && InRange(item.Points, 0, 100), token));
+        var grid = isRace
+            ? Optional(LoadGridAsync(session, freshness, token))
+            : Task.FromResult<ProviderResult<GridSlot[]>?>(new([]));
+        var intervals = isRace
             ? Optional(Fetch("intervals", query, freshness, (Interval item) =>
                 ValidDriver(item.DriverNumber) && ValidTime(item.Date), token))
             : Task.FromResult<ProviderResult<Interval[]>?>(new([]));
 
-        await Task.WhenAll(drivers, laps, positions, weather, control, stints, pits, intervals).ConfigureAwait(false);
+        await Task.WhenAll(drivers, laps, positions, weather, control, stints, pits, intervals, results, grid).ConfigureAwait(false);
         if (drivers.Result.Value.Length == 0)
             throw new ProviderException("OpenF1 has no driver roster for this session.");
         var metadata = new[]
         {
             Status(drivers.Result, "drivers"), Status(laps.Result, "laps"), Status(positions.Result, "positions"),
             Status(weather.Result, "weather"), Status(control.Result, "race control"), Status(stints.Result, "stints"),
-            Status(pits.Result, "pit stops"), Status(intervals.Result, "intervals")
+            Status(pits.Result, "pit stops"), Status(intervals.Result, "intervals"),
+            Status(results.Result, "classification"), Status(grid.Result, "starting grid")
         };
         var notices = metadata.OfType<string>().ToArray();
         var end = new[]
@@ -92,7 +119,11 @@ public sealed class OpenF1Archive(ProviderTransport transport, TimeProvider? clo
         return (new SessionData(session with { DateEnd = replayEnd, DateStart = replayStart },
             drivers.Result.Value.DistinctBy(item => item.DriverNumber).ToArray(), positions.Result?.Value ?? [],
             intervals.Result?.Value ?? [], laps.Result.Value, stints.Result?.Value ?? [],
-            weather.Result?.Value ?? [], control.Result?.Value ?? [], pits.Result?.Value ?? []),
+            weather.Result?.Value ?? [], control.Result?.Value ?? [], pits.Result?.Value ?? [])
+            {
+                Results = results.Result?.Value.DistinctBy(item => item.DriverNumber).Select(MapResult).ToArray() ?? [],
+                StartingGrid = grid.Result?.Value.DistinctBy(item => item.DriverNumber).ToArray() ?? []
+            },
             notices.Length > 0 ? string.Join(" · ", notices) : "Archive ready");
     }
 
@@ -120,6 +151,50 @@ public sealed class OpenF1Archive(ProviderTransport transport, TimeProvider? clo
             car.Result.IsCached && (!includeRoute || route.Result?.IsCached == true),
             car.Result.IsStale || route.Result?.IsStale == true);
     }
+
+    private async Task<ProviderResult<GridSlot[]>> LoadGridAsync(SessionInfo session, TimeSpan freshness,
+        CancellationToken token)
+    {
+        var byMeeting = session.MeetingKey is > 0;
+        var query = byMeeting ? FormattableString.Invariant($"meeting_key={session.MeetingKey}")
+            : FormattableString.Invariant($"session_key={session.SessionKey}");
+        var response = await Fetch("starting_grid", query, freshness, (GridRow item) =>
+            item.DriverNumber is >= 1 and <= 999 && item.Position is null or (>= 1 and <= 100), token)
+            .ConfigureAwait(false);
+        var rows = response.Value;
+        if (byMeeting)
+        {
+            // Grids can be attached to qualifying. A sprint weekend can contain both grids.
+            var race = rows.Where(item => item.SessionKey == session.SessionKey).ToArray();
+            rows = race.Length > 0 ? race : rows.Where(item => item.SessionKey == session.GridSessionKey).ToArray();
+        }
+        return new(rows.Select(item => new GridSlot(item.DriverNumber, item.Position)).ToArray(),
+            response.IsCached, response.IsStale);
+    }
+
+    private sealed record GridRow(int DriverNumber, int? Position, int SessionKey);
+
+    private static SessionResult MapResult(ResultRow row)
+    {
+        var gap = row.GapToLeader;
+        return new SessionResult(row.DriverNumber, row.Position, row.NumberOfLaps, row.Points, FormatGap(gap),
+            row.Dnf, row.Dns, row.Dsq)
+        {
+            QualifyingGaps = gap.ValueKind == JsonValueKind.Array && gap.GetArrayLength() <= 3
+                ? gap.EnumerateArray().Select(FormatGap).ToArray() : null
+        };
+    }
+
+    private static string? FormatGap(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Number when value.TryGetDouble(out var seconds) && double.IsFinite(seconds) =>
+            seconds.ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture),
+        JsonValueKind.String when IsText(value.GetString(), 30) => value.GetString(),
+        _ => null
+    };
+
+    private sealed record ResultRow(int DriverNumber, int? Position, int? NumberOfLaps, double? Points,
+        JsonElement GapToLeader, bool? Dnf, bool? Dns, bool? Dsq);
 
     private Task<ProviderResult<T[]>> Fetch<T>(string endpoint, string query, TimeSpan age, Func<T, bool> valid,
         CancellationToken token) where T : class =>

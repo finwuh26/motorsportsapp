@@ -29,6 +29,14 @@ internal static class DesktopSmoke
             var firstLayout = startup.Elapsed.TotalMilliseconds;
             if (!model.Data.IsSample || model.Timing.Length != 8 || model.TraceA?.Samples.Length is not > 250)
                 throw new InvalidOperationException("Demo did not populate the expected controls.");
+            if (!model.CanAlign || model.Comparison?.Points.Count is < 201 || model.PaceRows.Length == 0
+                || model.Classification.Length != 8)
+                throw new InvalidOperationException("Demo analysis was not populated.");
+            var filteredLaps = model.PaceA.Points.Length;
+            model.ExcludePitAndOpening = false;
+            if (model.PaceA.Points.Length <= filteredLaps)
+                throw new InvalidOperationException("Lap pace filter did not update.");
+            model.ExcludePitAndOpening = true;
             model.TogglePlaybackCommand.Execute(null);
             var startCursor = model.Cursor;
             await Task.Delay(650);
@@ -39,7 +47,7 @@ internal static class DesktopSmoke
                 Math.Abs(timeline.Value - model.Cursor) > .01 || Math.Abs(timeline.Maximum - model.Duration) > .01)
                 throw new InvalidOperationException("The playback cursor did not propagate to the timeline.");
             model.Cursor = startCursor;
-            string[] tabs = ["timing", "telemetry", "strategy", "championship"];
+            string[] tabs = ["timing", "telemetry", "strategy", "championship", "pace", "results"];
             for (var i = 0; i < tabs.Length; i++)
             {
                 model.Workspace = i;
@@ -50,7 +58,7 @@ internal static class DesktopSmoke
                 throw new InvalidOperationException(bindingErrors.ToString());
             using var process = Process.GetCurrentProcess();
             File.WriteAllText(Path.Combine(folder, "desktop-smoke.txt"),
-                FormattableString.Invariant($"Demo, workspace rendering and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after four workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
+                FormattableString.Invariant($"Demo, analysis, workspace rendering and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after six workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
             return 0;
         }
         catch (Exception error)

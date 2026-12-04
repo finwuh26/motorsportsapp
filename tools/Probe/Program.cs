@@ -53,6 +53,21 @@ for (var i = 0; i < times.Length; i++)
 allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
 Array.Sort(times);
 Console.WriteLine($"Replay frame p50/p95: {times[5000]:0.00} / {times[9500]:0.00} μs; {allocated / times.Length:N0} allocated bytes/frame");
+var a = demo.Drivers[0];
+var b = demo.Drivers[1];
+var traceA = DemoSession.Trace(a, demo.Laps.Single(lap => lap.DriverNumber == a.DriverNumber && lap.LapNumber == 9));
+var traceB = DemoSession.Trace(b, demo.Laps.Single(lap => lap.DriverNumber == b.DriverNumber && lap.LapNumber == 9));
+if (LapComparisonBuilder.Compare(traceA, traceB, demo).Comparison is null)
+    throw new InvalidOperationException("Demo traces are not comparable.");
+var compareTimes = new double[1000];
+for (var i = 0; i < compareTimes.Length; i++)
+{
+    var before = Stopwatch.GetTimestamp();
+    _ = LapComparisonBuilder.Compare(traceA, traceB, demo);
+    compareTimes[i] = Stopwatch.GetElapsedTime(before).TotalMicroseconds;
+}
+Array.Sort(compareTimes);
+Console.WriteLine($"Sector-aligned lap comparison p50/p95: {compareTimes[500]:0.00} / {compareTimes[950]:0.00} μs");
 Console.WriteLine($"Headless process peak working set: {Process.GetCurrentProcess().PeakWorkingSet64 / 1048576d:0.00} MiB");
 
 static async Task ProbePublicApis()
@@ -81,12 +96,25 @@ static async Task ProbePublicApis()
         var lap = race.Laps.Single(item => item.DriverNumber == 55 && item.LapNumber == 12);
         var trace = await archive.TraceAsync(race.Session, driver, lap, includeRoute: true, token);
         Console.WriteLine($"OpenF1 car 55 lap 12: {trace.Value.Samples.Length} car samples and {trace.Value.Route.Length} location points");
+        var contender = race.Drivers.Single(item => item.DriverNumber == 4);
+        var contenderLap = race.Laps.Single(item => item.DriverNumber == 4 && item.LapNumber == 12);
+        var traceB = await archive.TraceAsync(race.Session, contender, contenderLap, includeRoute: false, token);
+        var comparison = LapComparisonBuilder.Compare(trace.Value, traceB.Value, race);
+        if (comparison.Comparison is { } aligned)
+            Console.WriteLine($"Singapore lap 12, cars 55/4: {aligned.Points.Count} estimated delta points; finish B − A {aligned.Points[^1].Delta:+0.000;-0.000;0.000}s");
+        else
+            Console.WriteLine($"Singapore lap 12: {comparison.Note}");
+        Console.WriteLine($"Singapore classification: {race.Results.Length} rows, winner car {race.Results.Single(item => item.Position == 1).DriverNumber}");
+        var gridSession = catalog.Value.Single(item => item.SessionKey == 7787);
+        var gridRace = await archive.SessionAsync(gridSession, token);
+        Console.WriteLine($"{gridRace.Data.Session.CircuitShortName} grid {gridSession.SessionKey}: {gridRace.Data.StartingGrid.Length} listed slots");
         var standings = await seasons;
         var races = await calendar;
         Console.WriteLine($"Jolpica 2024: {standings.Value.Length} driver standings, {races.Value.Length} races");
         if (race.Positions.Length == 0 || race.Intervals.Length == 0 || race.PitStops.Length == 0
             || trace.Value.Samples.Length == 0 || trace.Value.Route.Length == 0
-            || standings.Value.Length == 0 || races.Value.Length == 0)
+            || standings.Value.Length == 0 || races.Value.Length == 0
+            || comparison.Comparison is null || race.Results.Length == 0 || gridRace.Data.StartingGrid.Length == 0)
             Environment.ExitCode = 1;
     }
     finally

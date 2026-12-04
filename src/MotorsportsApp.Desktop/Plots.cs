@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using MotorsportsApp.Core.ViewModels;
 using MotorsportsApp.Models.Domain;
+using MotorsportsApp.Services.Analysis;
 
 namespace MotorsportsApp.Desktop;
 
@@ -42,7 +43,7 @@ internal static class PlotStyle
         drawing.DrawText(label, new Point(x, y));
     }
 
-    public static StreamGeometry Path(Point[] points)
+    public static StreamGeometry Path(Point[] points, Func<int, bool>? startsSegment = null)
     {
         var geometry = new StreamGeometry();
         using (var context = geometry.Open())
@@ -51,7 +52,12 @@ internal static class PlotStyle
             {
                 context.BeginFigure(points[0], false, false);
                 for (var i = 1; i < points.Length; i++)
-                    context.LineTo(points[i], true, false);
+                {
+                    if (startsSegment?.Invoke(i) == true)
+                        context.BeginFigure(points[i], false, false);
+                    else
+                        context.LineTo(points[i], true, false);
+                }
             }
         }
         geometry.Freeze();
@@ -63,6 +69,18 @@ public sealed class TracePlot : FrameworkElement
 {
     public static readonly DependencyProperty TraceAProperty = Register(nameof(TraceA));
     public static readonly DependencyProperty TraceBProperty = Register(nameof(TraceB));
+    public static readonly DependencyProperty ComparisonProperty = DependencyProperty.Register(nameof(Comparison),
+        typeof(LapComparison), typeof(TracePlot), new FrameworkPropertyMetadata(null,
+            FrameworkPropertyMetadataOptions.AffectsRender, (owner, _) => ((TracePlot)owner).RefreshAxes()));
+    public static readonly DependencyProperty AlignProgressProperty = DependencyProperty.Register(nameof(AlignProgress),
+        typeof(bool), typeof(TracePlot), new FrameworkPropertyMetadata(false,
+            FrameworkPropertyMetadataOptions.AffectsRender, (owner, _) => ((TracePlot)owner).RefreshAxes()));
+    private static readonly DependencyPropertyKey CursorSecondsAPropertyKey = DependencyProperty.RegisterReadOnly(
+        nameof(CursorSecondsA), typeof(double?), typeof(TracePlot), new PropertyMetadata(null));
+    public static readonly DependencyProperty CursorSecondsAProperty = CursorSecondsAPropertyKey.DependencyProperty;
+    public LapComparison? Comparison { get => (LapComparison?)GetValue(ComparisonProperty); set => SetValue(ComparisonProperty, value); }
+    public bool AlignProgress { get => (bool)GetValue(AlignProgressProperty); set => SetValue(AlignProgressProperty, value); }
+    public double? CursorSecondsA => (double?)GetValue(CursorSecondsAProperty);
     public LapTrace? TraceA { get => (LapTrace?)GetValue(TraceAProperty); set => SetValue(TraceAProperty, value); }
     public LapTrace? TraceB { get => (LapTrace?)GetValue(TraceBProperty); set => SetValue(TraceBProperty, value); }
 
@@ -70,7 +88,7 @@ public sealed class TracePlot : FrameworkElement
     [
         new("SPEED", "km/h", 350, item => item.Speed),
         new("THROTTLE", "%", 100, item => item.Throttle),
-        new("BRAKE", "%", 100, item => item.Brake, true),
+        new("BRAKE FLAG", "", 100, item => item.Brake, true),
         new("GEAR", "", 9, item => item.NGear, true),
         new("RPM", "", 15000, item => item.Rpm),
         new("DRS CODE", "", 16, item => item.Drs, true)
@@ -85,11 +103,27 @@ public sealed class TracePlot : FrameworkElement
 
     private static DependencyProperty Register(string name) => DependencyProperty.Register(name, typeof(LapTrace),
         typeof(TracePlot), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender,
-            (owner, _) => ((TracePlot)owner).layers = null));
+            (owner, _) => ((TracePlot)owner).RefreshAxes()));
 
     private double Duration => Math.Max(TraceA?.Lap.LapDuration ?? 0, TraceB?.Lap.LapDuration ?? 0);
     private double PlotWidth => Math.Max(1, ActualWidth - Left - Right);
-    private double Band => (ActualHeight - Top - Bottom) / Channels.Length;
+    private LapComparison? ActiveComparison => AlignProgress && Comparison is { } match &&
+        ReferenceEquals(match.A, TraceA) && ReferenceEquals(match.B, TraceB) ? match : null;
+    private double Band => (ActualHeight - Top - Bottom) / (Channels.Length + (ActiveComparison is null ? 0 : 1));
+
+    private void RefreshAxes()
+    {
+        layers = null;
+        SetCursor(cursor);
+    }
+
+    private void SetCursor(double? fraction)
+    {
+        cursor = fraction;
+        SetValue(CursorSecondsAPropertyKey, fraction is { } value
+            ? ActiveComparison?.AxisA.ElapsedAt(value) ?? value * Duration : null);
+        InvalidateVisual();
+    }
 
     protected override void OnRender(DrawingContext drawing)
     {
@@ -114,12 +148,15 @@ public sealed class TracePlot : FrameworkElement
         drawing.DrawDrawing(layers);
         if (cursor is not { } fraction)
             return;
+        var delta = ActiveComparison?.At(fraction);
         var time = fraction * Duration;
         var x = Left + fraction * PlotWidth;
         drawing.DrawLine(PlotStyle.A, new Point(x, Top), new Point(x, ActualHeight - Bottom));
-        var first = SampleAt(TraceA, time);
-        var second = SampleAt(TraceB, time);
-        PlotStyle.Text(this, drawing, $"{time:0.000} s", Math.Min(x + 5, ActualWidth - 68), 3, PlotStyle.Primary);
+        var first = SampleAt(TraceA, delta?.SecondsA ?? time);
+        var second = SampleAt(TraceB, delta?.SecondsB ?? time);
+        var cursorLabel = delta is null ? $"{time:0.000} s" : $"{fraction:P0}   {delta.Delta:+0.00;-0.00;0.00} s";
+        var labelX = Math.Clamp(x + 5, Math.Min(Left + 185, ActualWidth - 114), ActualWidth - 114);
+        PlotStyle.Text(this, drawing, cursorLabel, labelX, 3, PlotStyle.Primary);
         double readoutX = x > ActualWidth - 116 ? x - 97 : x + 6;
         for (var i = 0; i < Channels.Length; i++)
         {
@@ -143,7 +180,16 @@ public sealed class TracePlot : FrameworkElement
         {
             var x = Left + PlotWidth * tick / 5;
             drawing.DrawLine(PlotStyle.Grid, new Point(x, Top), new Point(x, ActualHeight - Bottom));
-            PlotStyle.Text(this, drawing, $"{Duration * tick / 5:0}s", Math.Min(x, ActualWidth - 33), ActualHeight - 15);
+            var tickLabel = ActiveComparison is null ? $"{Duration * tick / 5:0}s" : $"{tick * 20}%";
+            PlotStyle.Text(this, drawing, tickLabel, Math.Min(x, ActualWidth - 33), ActualHeight - 15);
+        }
+        if (ActiveComparison is { } aligned)
+        {
+            foreach (var boundary in aligned.SectorProgress)
+            {
+                var x = Left + boundary * PlotWidth;
+                drawing.DrawLine(PlotStyle.Grid, new Point(x, Top), new Point(x, ActualHeight - Bottom));
+            }
         }
         for (var i = 0; i < Channels.Length; i++)
         {
@@ -155,15 +201,32 @@ public sealed class TracePlot : FrameworkElement
                 Math.Max(Maximum(TraceA, channel), Maximum(TraceB, channel)));
             if (Band >= 33)
                 PlotStyle.Text(this, drawing, $"{maximum:0} {channel.Unit}".TrimEnd(), 5, top + 18);
-            DrawSignal(drawing, TraceA, channel, top, maximum, PlotStyle.A);
-            DrawSignal(drawing, TraceB, channel, top, maximum, PlotStyle.B);
+            DrawSignal(drawing, TraceA, ActiveComparison?.AxisA, channel, top, maximum, PlotStyle.A);
+            DrawSignal(drawing, TraceB, ActiveComparison?.AxisB, channel, top, maximum, PlotStyle.B);
         }
+        if (ActiveComparison is { } comparison)
+            DrawDelta(drawing, comparison);
+    }
+
+    private void DrawDelta(DrawingContext drawing, LapComparison comparison)
+    {
+        var top = Top + Channels.Length * Band;
+        var centre = top + Band / 2;
+        var scale = Math.Max(.1, comparison.Points.Max(point => Math.Abs(point.Delta)));
+        drawing.DrawLine(PlotStyle.Grid, new Point(Left, top), new Point(Left + PlotWidth, top));
+        drawing.DrawLine(PlotStyle.Grid, new Point(Left, centre), new Point(Left + PlotWidth, centre));
+        PlotStyle.Text(this, drawing, "B − A", 5, top + 5);
+        if (Band >= 33)
+            PlotStyle.Text(this, drawing, $"±{scale:0.00} s", 5, top + 18);
+        var points = comparison.Points.Select(point => new Point(Left + point.Progress * PlotWidth,
+            centre - point.Delta / scale * (Band / 2 - 3))).ToArray();
+        drawing.DrawGeometry(null, PlotStyle.A, PlotStyle.Path(points));
     }
 
     private static double Maximum(LapTrace? trace, Channel channel) =>
         trace?.Samples.Select(channel.Value).Max() ?? 0;
 
-    private void DrawSignal(DrawingContext drawing, LapTrace? trace, Channel channel, double top, double maximum, Pen pen)
+    private void DrawSignal(DrawingContext drawing, LapTrace? trace, LapAxis? axis, Channel channel, double top, double maximum, Pen pen)
     {
         if (trace?.Lap.DateStart is not { } start)
             return;
@@ -180,7 +243,8 @@ public sealed class TracePlot : FrameworkElement
                     continue;
                 }
                 var elapsed = (sample.Date - start).TotalSeconds;
-                var point = new Point(Left + elapsed * PlotWidth / Duration,
+                var fraction = axis?.ProgressAt(elapsed) ?? elapsed / Duration;
+                var point = new Point(Left + fraction * PlotWidth,
                     top + Band - 3 - Math.Clamp(value / maximum, 0, 1) * (Band - 6));
                 if (previous is not { } last || sample.Date - previousTime > TimeSpan.FromSeconds(2))
                     context.BeginFigure(point, false, false);
@@ -221,16 +285,14 @@ public sealed class TracePlot : FrameworkElement
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        cursor = Math.Clamp((e.GetPosition(this).X - Left) / PlotWidth, 0, 1);
-        InvalidateVisual();
+        SetCursor(Math.Clamp((e.GetPosition(this).X - Left) / PlotWidth, 0, 1));
     }
 
     protected override void OnMouseLeave(MouseEventArgs e)
     {
         base.OnMouseLeave(e);
         if (!IsKeyboardFocused)
-            cursor = null;
-        InvalidateVisual();
+            SetCursor(null);
     }
 
     protected override void OnMouseDown(MouseButtonEventArgs e) { base.OnMouseDown(e); Focus(); }
@@ -240,9 +302,8 @@ public sealed class TracePlot : FrameworkElement
         base.OnKeyDown(e);
         if (e.Key is not (Key.Left or Key.Right))
             return;
-        cursor = Math.Clamp((cursor ?? 0) + (e.Key == Key.Left ? -.01 : .01), 0, 1);
+        SetCursor(Math.Clamp((cursor ?? 0) + (e.Key == Key.Left ? -.01 : .01), 0, 1));
         e.Handled = true;
-        InvalidateVisual();
     }
 
     private record Channel(string Name, string Unit, double DefaultMaximum, Func<CarSample, double?> Value, bool Step = false);
@@ -258,7 +319,10 @@ public sealed class RoutePlot : FrameworkElement
                 plot.points = [];
                 plot.selected = 0;
             }));
+    public static readonly DependencyProperty LinkedElapsedProperty = DependencyProperty.Register(nameof(LinkedElapsed),
+        typeof(double?), typeof(RoutePlot), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
     public LapTrace? Trace { get => (LapTrace?)GetValue(TraceProperty); set => SetValue(TraceProperty, value); }
+    public double? LinkedElapsed { get => (double?)GetValue(LinkedElapsedProperty); set => SetValue(LinkedElapsedProperty, value); }
 
     private Point[] points = [];
     private StreamGeometry? path;
@@ -285,7 +349,7 @@ public sealed class RoutePlot : FrameworkElement
                 (ActualHeight - 45) / Math.Max(1, ymax - ymin));
             points = route.Select(item => new Point(ActualWidth / 2 + (item.X - (xmin + xmax) / 2) * scale,
                 (ActualHeight - 18) / 2 - (item.Y - (ymin + ymax) / 2) * scale)).ToArray();
-            path = PlotStyle.Path(points);
+            path = PlotStyle.Path(points, i => route[i].Date - route[i - 1].Date > TimeSpan.FromSeconds(2));
             cachedSize = RenderSize;
         }
         for (var x = 15; x < ActualWidth; x += 32)
@@ -293,9 +357,29 @@ public sealed class RoutePlot : FrameworkElement
         for (var y = 5; y < ActualHeight - 23; y += 32)
             drawing.DrawLine(PlotStyle.Grid, new Point(15, y), new Point(ActualWidth - 5, y));
         drawing.DrawGeometry(null, PlotStyle.B, path);
-        drawing.DrawEllipse(PlotStyle.Primary, null, points[selected], 4, 4);
-        var elapsed = (route[selected].Date - Trace.Lap.DateStart!.Value).TotalSeconds;
-        PlotStyle.Text(this, drawing, $"{Trace.Driver.NameAcronym}  L{Trace.Lap.LapNumber:00}    {elapsed:0.000} s", 9, ActualHeight - 20);
+        var start = Trace.Lap.DateStart!.Value;
+        var marker = LinkedElapsed is { } linked && !IsMouseOver && !IsKeyboardFocused
+            ? NearestLocation(route, start.AddSeconds(linked)) : selected;
+        if (marker >= 0)
+        {
+            drawing.DrawEllipse(PlotStyle.Primary, null, points[marker], 4, 4);
+            var elapsed = (route[marker].Date - start).TotalSeconds;
+            PlotStyle.Text(this, drawing, $"{Trace.Driver.NameAcronym}  L{Trace.Lap.LapNumber:00}    {elapsed:0.000} s", 9, ActualHeight - 20);
+        }
+    }
+
+    private static int NearestLocation(Location[] route, DateTimeOffset time)
+    {
+        var low = 0;
+        var high = route.Length - 1;
+        while (low < high)
+        {
+            var mid = low + (high - low) / 2;
+            if (route[mid].Date < time) low = mid + 1;
+            else high = mid;
+        }
+        var nearest = low > 0 && (route[low - 1].Date - time).Duration() < (route[low].Date - time).Duration() ? low - 1 : low;
+        return (route[nearest].Date - time).Duration() <= TimeSpan.FromSeconds(1) ? nearest : -1;
     }
 
     protected override void OnMouseMove(MouseEventArgs e)

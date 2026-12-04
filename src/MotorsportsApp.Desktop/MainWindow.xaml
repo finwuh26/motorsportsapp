@@ -19,6 +19,8 @@
         <KeyBinding Key="D2" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="1"/>
         <KeyBinding Key="D3" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="2"/>
         <KeyBinding Key="D4" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="3"/>
+        <KeyBinding Key="D5" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="4"/>
+        <KeyBinding Key="D6" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="5"/>
         <KeyBinding Key="Escape" Command="{x:Static local:MainWindow.CancelRequest}"/>
     </Window.InputBindings>
     <Grid>
@@ -80,6 +82,8 @@
                         <ContextMenu>
                             <MenuItem Header="Timing frame (.csv)" Click="TimingExportClick"/>
                             <MenuItem Header="Selected telemetry (.csv)" Click="TelemetryExportClick"/>
+                            <MenuItem Header="Aligned lap delta (.csv)" Click="DeltaExportClick"/>
+                            <MenuItem Header="Filtered lap pace (.csv)" Click="PaceExportClick"/>
                             <MenuItem Header="Session and traces (.json)" Click="JsonExportClick"/>
                         </ContextMenu>
                     </Button.ContextMenu>
@@ -190,14 +194,36 @@
                         <ComboBox ItemsSource="{Binding Drivers}" SelectedItem="{Binding DriverB}" DisplayMemberPath="Label" Width="99" AutomationProperties.Name="Driver B" Margin="0,0,5,0"/>
                         <ComboBox ItemsSource="{Binding LapsB}" SelectedItem="{Binding LapB}" DisplayMemberPath="Label" Width="153" AutomationProperties.Name="Lap B" Margin="0,0,10,0"/>
                         <Button Content="Compare laps" Command="{Binding CompareCommand}" Style="{StaticResource Primary}" IsEnabled="{Binding IsIdle}"/>
+                        <CheckBox Content="Align by progress" IsChecked="{Binding AlignProgress}" IsEnabled="{Binding CanAlign}"
+                                  ToolTip="{Binding ComparisonNote}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                     </WrapPanel>
                     <Grid Grid.Row="1">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="2.2*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
                             <DockPanel>
-                                <TextBlock DockPanel.Dock="Top" Text="Car channels · elapsed seconds from lap start" Style="{StaticResource Caption}" Margin="12,10,10,0"/>
-                                <local:TracePlot TraceA="{Binding TraceA}" TraceB="{Binding TraceB}" Focusable="True"
-                                                 AutomationProperties.Name="Telemetry chart. Use left and right arrows to inspect elapsed time." Margin="7"/>
+                                <StackPanel DockPanel.Dock="Top" Margin="12,10,10,0">
+                                    <TextBlock>
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                                <Setter Property="Text" Value="Car channels · elapsed seconds"/>
+                                                <Style.Triggers>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding CanAlign}" Value="True"/>
+                                                            <Condition Binding="{Binding AlignProgress}" Value="True"/>
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Text" Value="Car channels · estimated lap progress"/>
+                                                    </MultiDataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding ComparisonNote}" Style="{StaticResource Meta}" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding ComparisonNote}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <local:TracePlot x:Name="TelemetryChart" TraceA="{Binding TraceA}" TraceB="{Binding TraceB}"
+                                                 Comparison="{Binding Comparison}" AlignProgress="{Binding AlignProgress}" Focusable="True"
+                                                 AutomationProperties.Name="Telemetry chart. Use left and right arrows to inspect the selected axis." Margin="7"/>
                             </DockPanel>
                         </Border>
                         <Border Grid.Column="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
@@ -205,7 +231,8 @@
                                 <TextBlock DockPanel.Dock="Top" Text="GPS lap trace · A" Style="{StaticResource Caption}" Margin="12,10,10,0"/>
                                 <local:SectorStrip DockPanel.Dock="Bottom" TraceA="{Binding TraceA}" TraceB="{Binding TraceB}"
                                                    Height="110" Margin="10,0,10,7" AutomationProperties.Name="Sector splits and mini-sector status codes"/>
-                                <local:RoutePlot Trace="{Binding TraceA}" Focusable="True" Margin="6"
+                                <local:RoutePlot Trace="{Binding TraceA}" LinkedElapsed="{Binding CursorSecondsA, ElementName=TelemetryChart, Mode=OneWay}"
+                                                 Focusable="True" Margin="6"
                                                  AutomationProperties.Name="Circuit trace. Use left and right arrows to inspect the lap."/>
                             </DockPanel>
                         </Border>
@@ -291,6 +318,82 @@
                         </TabItem>
                     </TabControl>
                 </DockPanel>
+            </TabItem>
+            <TabItem Header="_Pace">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                    <WrapPanel Margin="0,0,0,9">
+                        <TextBlock Text="A" Foreground="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox ItemsSource="{Binding Drivers}" SelectedItem="{Binding DriverA}" DisplayMemberPath="Label"
+                                  Width="110" AutomationProperties.Name="First pace driver" Margin="0,0,12,0"/>
+                        <TextBlock Text="B" Foreground="{StaticResource Cool}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox ItemsSource="{Binding Drivers}" SelectedItem="{Binding DriverB}" DisplayMemberPath="Label"
+                                  Width="110" AutomationProperties.Name="Second pace driver" Margin="0,0,12,0"/>
+                        <CheckBox Content="Exclude pit and opening race laps" IsChecked="{Binding ExcludePitAndOpening}"
+                                  VerticalAlignment="Center" ToolTip="Yellow flags, traffic and fuel effects remain in the recorded lap times."/>
+                    </WrapPanel>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Margin="12,10,12,4">
+                                    <TextBlock Text="Lap pace" Style="{StaticResource Caption}"/>
+                                    <TextBlock Text="{Binding PaceA.Summary}" Style="{StaticResource Meta}" Foreground="{StaticResource Accent}" Margin="0,4,0,0"/>
+                                    <TextBlock Text="{Binding PaceB.Summary}" Style="{StaticResource Meta}" Foreground="{StaticResource Cool}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <local:PacePlot SeriesA="{Binding PaceA}" SeriesB="{Binding PaceB}" Focusable="True" Margin="7"
+                                                AutomationProperties.Name="Recorded lap pace. Use left and right arrows to inspect laps."/>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Margin="12,10">
+                                    <TextBlock Text="Lap times" Style="{StaticResource Caption}"/>
+                                    <TextBlock Text="Seconds · B minus A" Style="{StaticResource Meta}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <DataGrid ItemsSource="{Binding PaceRows}" AutomationProperties.Name="Paired lap times">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="LAP" Binding="{Binding Lap}" Width="45"/>
+                                        <DataGridTextColumn Header="A" Binding="{Binding A.Seconds, StringFormat=F3, FallbackValue=—, TargetNullValue=—}" Width="*"/>
+                                        <DataGridTextColumn Header="B" Binding="{Binding B.Seconds, StringFormat=F3, FallbackValue=—, TargetNullValue=—}" Width="*"/>
+                                        <DataGridTextColumn Header="Δ" Binding="{Binding Delta, StringFormat={}{0:+0.000;-0.000;0.000}, TargetNullValue=—}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+            <TabItem Header="_Results">
+                <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1" Margin="0,12,0,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="12,10">
+                            <TextBlock Text="Session classification" Style="{StaticResource Caption}"/>
+                            <TextBlock Text="{Binding ResultCaption}" Style="{StaticResource Meta}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <DataGrid ItemsSource="{Binding Classification}" AutomationProperties.Name="Session classification and starting grid">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="FINISH" Binding="{Binding Result.Position, TargetNullValue=—, FallbackValue=—}" Width="65"/>
+                                <DataGridTextColumn Header="CAR" Binding="{Binding Driver.DriverNumber}" Width="55"/>
+                                <DataGridTextColumn Header="DRIVER" Binding="{Binding Driver.FullName, TargetNullValue=—}" Width="2*"/>
+                                <DataGridTextColumn Header="TEAM" Binding="{Binding Driver.TeamName, TargetNullValue=—}" Width="2*"/>
+                                <DataGridTextColumn Header="GRID" Binding="{Binding Grid, TargetNullValue=—}" Width="60"/>
+                                <DataGridTextColumn Header="GAIN" Binding="{Binding GainLabel}" Width="60"/>
+                                <DataGridTextColumn Header="LAPS" Binding="{Binding Result.NumberOfLaps, TargetNullValue=—, FallbackValue=—}" Width="60"/>
+                                <DataGridTemplateColumn Header="GAP" Width="108">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Result.GapDisplay, TargetNullValue=—, FallbackValue=—}"
+                                                       ToolTip="{Binding Result.GapDetail}" TextTrimming="CharacterEllipsis"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="PTS" Binding="{Binding Result.Points, TargetNullValue=—, FallbackValue=—}" Width="60"/>
+                                <DataGridTextColumn Header="STATUS" Binding="{Binding Result.Status, FallbackValue=—}" Width="105"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
             </TabItem>
         </TabControl>
 

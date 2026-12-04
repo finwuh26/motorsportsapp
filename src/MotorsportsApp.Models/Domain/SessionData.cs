@@ -4,8 +4,9 @@ namespace MotorsportsApp.Models.Domain;
 
 public record SessionInfo(int SessionKey, string? SessionName, string? SessionType,
     string? CircuitShortName, string? CountryName, int Year, DateTimeOffset DateStart,
-    DateTimeOffset DateEnd, bool IsCancelled = false)
+    DateTimeOffset DateEnd, bool IsCancelled = false, int? MeetingKey = null)
 {
+    [JsonIgnore] public int? GridSessionKey { get; init; }
     public string DisplayName => $"{DateStart:dd MMM} · {CircuitShortName} · {SessionName}";
 }
 
@@ -56,9 +57,37 @@ public record SessionData(SessionInfo Session, Driver[] Drivers, Position[] Posi
     Lap[] Laps, Stint[] Stints, Weather[] Weather, ControlMessage[] Messages, PitStop[] PitStops,
     bool IsSample = false)
 {
+    public SessionResult[] Results { get; init; } = [];
+    public GridSlot[] StartingGrid { get; init; } = [];
     public string Source => IsSample ? "OFFLINE DEMO · SIMULATED" : "OPENF1 · HISTORICAL";
 }
 
 public record LapTrace(Driver Driver, Lap Lap, CarSample[] Samples, Location[] Route);
 public record Standing(int Position, string Name, string Team, decimal Points, int Wins);
 public record CalendarRace(int Round, string Name, string Circuit, DateTimeOffset Date);
+
+public record SessionResult(int DriverNumber, int? Position, int? NumberOfLaps, double? Points,
+    string? GapToLeader, bool? Dnf, bool? Dns, bool? Dsq)
+{
+    public string?[]? QualifyingGaps { get; init; }
+    public string? GapDisplay
+    {
+        get
+        {
+            if (QualifyingGaps is not { } gaps)
+                return GapToLeader;
+            for (var i = gaps.Length - 1; i >= 0; i--)
+                if (gaps[i] is { } gap)
+                    return $"Q{i + 1} {gap}";
+            return null;
+        }
+    }
+    public string? GapDetail => QualifyingGaps is { } gaps
+        ? string.Join(" · ", gaps.Select((gap, index) => $"Q{index + 1} {gap ?? "—"}"))
+        : GapToLeader;
+
+    public string Status => Dsq == true ? "DSQ" : Dns == true ? "DNS" : Dnf == true ? "DNF" :
+        Position.HasValue ? "Classified" : "Unclassified";
+}
+
+public record GridSlot(int DriverNumber, int? Position);

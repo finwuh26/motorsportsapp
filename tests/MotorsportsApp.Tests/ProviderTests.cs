@@ -34,7 +34,7 @@ public sealed class ProviderTests : IDisposable
     }
 
     [Fact]
-    public async Task ArchivesParseMixedIntervalTypesAndMissingOptionalFeeds()
+    public async Task ArchivesParseMixedIntervalTypesAndChooseMatchingGrid()
     {
         const string root = "https://api.openf1.org/v1/";
         var storage = new LocalStorage(folder);
@@ -47,14 +47,24 @@ public sealed class ProviderTests : IDisposable
             ["weather"] = "[]",
             ["race_control"] = "[]",
             ["stints"] = "[]",
+            ["session_result"] = """
+                [{"driver_number":55,"position":2,"number_of_laps":50,"gap_to_leader":"+1 LAP","points":18},
+                 {"driver_number":4,"position":null,"number_of_laps":28,"dnf":true},
+                 {"driver_number":9,"position":3,"number_of_laps":20,"gap_to_leader":[0.85,0.166,null]}]
+                """,
             ["pit"] = """[{"driver_number":55,"date":"2026-04-02T10:00:00Z","lap_number":1,"lane_duration":23.1}]"""
         };
         foreach (var (topic, json) in fixtures)
             await storage.PutAsync(root + topic + "?session_key=19000", Encoding.UTF8.GetBytes(json), clock.GetUtcNow(), default);
+        await storage.PutAsync(root + "starting_grid?meeting_key=500", Encoding.UTF8.GetBytes("""
+            [{"driver_number":55,"position":1,"session_key":19008},
+             {"driver_number":55,"position":4,"session_key":19001}]
+            """), clock.GetUtcNow(), default);
+        var dated = new DateTimeOffset(2026, 4, 2, 10, 0, 0, TimeSpan.Zero);
         using var client = new HttpClient(new Handler(_ => throw new InvalidOperationException("Cache miss")));
         var archive = new OpenF1Archive(new ProviderTransport(client, storage, clock), clock);
         var result = await archive.SessionAsync(new(19000, "Race", "Race", "Circuit", null, 2026,
-            new DateTimeOffset(2026, 4, 2, 10, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 4, 2, 12, 0, 0, TimeSpan.Zero)), default);
+            dated, dated.AddHours(2), MeetingKey: 500) { GridSessionKey = 19001 }, default);
         var interval = Assert.Single(result.Data.Intervals);
         Assert.Equal("+1 LAP", interval.GapToLeader);
         Assert.Equal("+1.250", interval.ToAhead);
@@ -62,6 +72,29 @@ public sealed class ProviderTests : IDisposable
         Assert.Equal(30, Assert.Single(result.Data.Laps).Sector1);
         Assert.Equal(new int?[] { 2048, null, 2049 }, result.Data.Laps[0].SegmentsSector1);
         Assert.Equal(23.1, Assert.Single(result.Data.PitStops).RecordedLaneDuration);
+        Assert.Equal(4, Assert.Single(result.Data.StartingGrid).Position);
+        Assert.Equal("+1 LAP", result.Data.Results.Single(item => item.DriverNumber == 55).GapDisplay);
+        Assert.Equal("DNF", result.Data.Results.Single(item => item.DriverNumber == 4).Status);
+        var qualifying = result.Data.Results.Single(item => item.DriverNumber == 9);
+        Assert.Equal("Q2 +0.166", qualifying.GapDisplay);
+        Assert.Equal("Q1 +0.850 · Q2 +0.166 · Q3 —", qualifying.GapDetail);
+    }
+
+    [Fact]
+    public async Task CatalogPairsSprintAndRaceWithTheirOwnQualifyingSession()
+    {
+        using var client = new HttpClient(new Handler(_ => Json("""
+            [
+              {"meeting_key":500,"session_key":5,"session_name":"Sprint Qualifying","session_type":"Qualifying","year":2026,"date_start":"2026-04-03T10:00:00Z","date_end":"2026-04-03T11:00:00Z","circuit_short_name":"Circuit"},
+              {"meeting_key":500,"session_key":7,"session_name":"Sprint","session_type":"Race","year":2026,"date_start":"2026-04-04T10:00:00Z","date_end":"2026-04-04T11:00:00Z","circuit_short_name":"Circuit"},
+              {"meeting_key":500,"session_key":8,"session_name":"Qualifying","session_type":"Qualifying","year":2026,"date_start":"2026-04-04T14:00:00Z","date_end":"2026-04-04T15:00:00Z","circuit_short_name":"Circuit"},
+              {"meeting_key":500,"session_key":9,"session_name":"Race","session_type":"Race","year":2026,"date_start":"2026-04-05T14:00:00Z","date_end":"2026-04-05T16:00:00Z","circuit_short_name":"Circuit"}
+            ]
+            """)));
+        var archive = new OpenF1Archive(new ProviderTransport(client, new LocalStorage(folder), clock), clock);
+        var sessions = await archive.SessionsAsync(2026, default);
+        Assert.Equal(5, sessions.Value.Single(item => item.SessionName == "Sprint").GridSessionKey);
+        Assert.Equal(8, sessions.Value.Single(item => item.SessionName == "Race").GridSessionKey);
     }
 
     [Fact]

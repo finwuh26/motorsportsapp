@@ -23,6 +23,18 @@ public sealed record StrategyRow(Driver Driver, Stint[] Stints, PitStop[] PitSto
         string.Join("   /   ", Stints.Select(stint => $"{stint.Compound ?? "Unknown"}  L{stint.LapStart}–{stint.LapEnd?.ToString() ?? "?"}"));
 }
 
+public sealed record ClassificationRow(Driver Driver, SessionResult? Result, int? Grid)
+{
+    public int? PlacesGained => Grid is { } grid && Result is { Position: { } finish, Dnf: not true, Dns: not true, Dsq: not true }
+        ? grid - finish : null;
+    public string GainLabel => PlacesGained?.ToString("+0;-0;0") ?? "—";
+}
+
+public sealed record PaceRow(int Lap, PacePoint? A, PacePoint? B)
+{
+    public double? Delta => A is { } left && B is { } right ? right.Seconds - left.Seconds : null;
+}
+
 public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
 {
     private readonly OpenF1Archive openF1;
@@ -58,6 +70,14 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     [ObservableProperty] private Lap[] lapsB = [];
     [ObservableProperty] private LapTrace? traceA;
     [ObservableProperty] private LapTrace? traceB;
+    [ObservableProperty] private LapComparison? comparison;
+    [ObservableProperty] private bool alignProgress = true;
+    [ObservableProperty] private string comparisonNote = "Load two timed laps to compare progress.";
+    [ObservableProperty] private bool excludePitAndOpening = true;
+    [ObservableProperty] private PaceSeries paceA = new(null, [], null, null);
+    [ObservableProperty] private PaceSeries paceB = new(null, [], null, null);
+    [ObservableProperty] private PaceRow[] paceRows = [];
+    [ObservableProperty] private ClassificationRow[] classification = [];
     [ObservableProperty] private Standing[] standings = [];
     [ObservableProperty] private CalendarRace[] calendar = [];
     [ObservableProperty] private bool teamStandings;
@@ -73,7 +93,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         preferences.Drivers = new HashSet<string>(preferences.Drivers ?? [], StringComparer.OrdinalIgnoreCase);
         preferences.Teams = new HashSet<string>(preferences.Teams ?? [], StringComparer.OrdinalIgnoreCase);
         sidebarWidth = double.IsFinite(preferences.SidebarWidth) ? Math.Clamp(preferences.SidebarWidth, 250, 560) : 350;
-        workspace = Math.Clamp(preferences.Workspace, 0, 3);
+        workspace = Math.Clamp(preferences.Workspace, 0, 5);
         showControl = preferences.ShowControl;
         minimizeToTray = preferences.MinimizeToTray;
         data = DemoSession.Create();
@@ -97,6 +117,10 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     public string FavouritesLabel => SelectedRow?.Favourite == true ? "★  Favourite" : "☆  Favourite";
     public bool IsIdle => !IsBusy;
     public bool CanOpenArchive => IsIdle && SelectedSession is not null;
+    public bool CanAlign => Comparison is not null;
+    public string ResultCaption => data.IsSample ? "Simulated classification and grid" :
+        data.Results.Length == 0 ? "OpenF1 · final classification unavailable for this session" :
+        "OpenF1 · final classification · separate from replay positions";
     public int[] ArchiveYears { get; } = Enumerable.Range(2023, Math.Max(1, DateTime.UtcNow.Year - 2022)).Reverse().ToArray();
     public int[] StandingsYears { get; } = Enumerable.Range(1950, DateTime.UtcNow.Year - 1949).Reverse().ToArray();
     public double[] PlaybackRates { get; } = [1, 4, 8, 16, 32];
@@ -120,15 +144,19 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     }
     partial void OnSelectedSessionChanged(SessionInfo? value) => OnPropertyChanged(nameof(CanOpenArchive));
     partial void OnSelectedRowChanged(TimingRow? value) => OnPropertyChanged(nameof(FavouritesLabel));
+    partial void OnComparisonChanged(LapComparison? value) => OnPropertyChanged(nameof(CanAlign));
+    partial void OnExcludePitAndOpeningChanged(bool value) => UpdatePace();
     partial void OnDriverAChanged(Driver? value)
     {
         LapsA = LapsFor(value);
         LapA = PickLap(LapsA);
+        UpdatePace();
     }
     partial void OnDriverBChanged(Driver? value)
     {
         LapsB = LapsFor(value);
         LapB = PickLap(LapsB);
+        UpdatePace();
     }
     partial void OnArchiveYearChanged(int value)
     {
@@ -140,8 +168,39 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         data.Laps.Where(item => item.DriverNumber == driver.DriverNumber && item.DateStart.HasValue
             && item.LapDuration is > 0 and <= 900).DistinctBy(item => item.LapNumber)
             .OrderBy(item => item.LapNumber).ToArray();
-    private static Lap? PickLap(Lap[] laps) =>
-        laps.Where(item => !item.IsPitOutLap).OrderBy(item => item.LapDuration).FirstOrDefault() ?? laps.FirstOrDefault();
+    private Lap? PickLap(Lap[] laps) =>
+        laps.Where(item => !LapComparisonBuilder.IsPitLap(item, data) && !LapComparisonBuilder.IsRaceStart(item, data))
+            .OrderBy(item => item.LapDuration).FirstOrDefault() ?? laps.FirstOrDefault();
+
+    private void UpdatePace()
+    {
+        PaceA = RacePace.Build(data, DriverA, ExcludePitAndOpening);
+        PaceB = RacePace.Build(data, DriverB, ExcludePitAndOpening);
+        var a = PaceA.Points.ToDictionary(point => point.Lap);
+        var b = PaceB.Points.ToDictionary(point => point.Lap);
+        PaceRows = a.Keys.Union(b.Keys).Order().Select(lap => new PaceRow(lap, a.GetValueOrDefault(lap), b.GetValueOrDefault(lap))).ToArray();
+    }
+
+    private void SetTraces(LapTrace? first, LapTrace? second)
+    {
+        TraceA = first;
+        TraceB = second;
+        var comparison = LapComparisonBuilder.Compare(first, second, data);
+        Comparison = comparison.Comparison;
+        ComparisonNote = comparison.Note;
+    }
+
+    private static ClassificationRow[] ReadClassification(SessionData session)
+    {
+        var results = session.Results.ToDictionary(item => item.DriverNumber);
+        var grid = session.StartingGrid.ToDictionary(item => item.DriverNumber);
+        var roster = session.Drivers.ToDictionary(driver => driver.DriverNumber);
+        return results.Keys.Union(grid.Keys).Select(number => new ClassificationRow(
+                roster.GetValueOrDefault(number) ?? new Driver(number, null, null, null, null),
+                results.GetValueOrDefault(number), grid.GetValueOrDefault(number)?.Position))
+            .OrderBy(row => row.Result?.Position ?? int.MaxValue).ThenBy(row => row.Grid ?? int.MaxValue)
+            .ThenBy(row => row.Driver.DriverNumber).ToArray();
+    }
 
     private void UseSession(SessionData session)
     {
@@ -149,11 +208,18 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         data = session;
         replay = new Replay(session);
         OnPropertyChanged(nameof(Duration));
-        TraceA = null;
-        TraceB = null;
+        SetTraces(null, null);
         OnPropertyChanged(nameof(Drivers));
         DriverA = session.Drivers.FirstOrDefault();
         DriverB = session.Drivers.Skip(1).FirstOrDefault();
+        // The roster can carry equal records across consecutive sessions with different lap data.
+        LapsA = LapsFor(DriverA);
+        LapsB = LapsFor(DriverB);
+        LapA = PickLap(LapsA);
+        LapB = PickLap(LapsB);
+        UpdatePace();
+        Classification = ReadClassification(session);
+        OnPropertyChanged(nameof(ResultCaption));
         var stints = session.Stints.ToLookup(item => item.DriverNumber);
         var stops = session.PitStops.ToLookup(item => item.DriverNumber);
         Strategy = session.Drivers.Select(driver => new StrategyRow(driver,
@@ -167,8 +233,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         UpdateFrame();
         if (session.IsSample && DriverA is { } a && DriverB is { } b && LapA is { } lapA && LapB is { } lapB)
         {
-            TraceA = DemoSession.Trace(a, lapA);
-            TraceB = DemoSession.Trace(b, lapB);
+            SetTraces(DemoSession.Trace(a, lapA), DemoSession.Trace(b, lapB));
         }
 
         foreach (var property in new[] { nameof(CircuitName), nameof(Source), nameof(SessionLabel),
@@ -274,8 +339,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         var lapB = LapB;
         if (data.IsSample)
         {
-            TraceA = DemoSession.Trace(a, lapA);
-            TraceB = b is not null && lapB is not null ? DemoSession.Trace(b, lapB) : null;
+            SetTraces(DemoSession.Trace(a, lapA), b is not null && lapB is not null ? DemoSession.Trace(b, lapB) : null);
             return "Demo traces loaded · simulated";
         }
         var primary = openF1.TraceAsync(data.Session, a, lapA, includeRoute: true, ct);
@@ -284,14 +348,14 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
             : Task.FromResult<ProviderResult<LapTrace>?>(null);
         await Task.WhenAll((Task)primary, secondary);
         ct.ThrowIfCancellationRequested();
-        TraceA = primary.Result.Value;
-        TraceB = secondary.Result?.Value;
-        var note = TraceA.Route.Length == 0 ? " · GPS unavailable" : "";
+        var trace = primary.Result.Value;
+        SetTraces(trace, secondary.Result?.Value);
+        var note = trace.Route.Length == 0 ? " · GPS unavailable" : "";
         if (b is not null && lapB is not null && TraceB is null)
             note += " · trace B unavailable";
         if (primary.Result.IsStale || secondary.Result?.IsStale == true)
             note += " · older cache";
-        return TraceA.Samples.Length == 0 && (TraceB?.Samples.Length ?? 0) == 0
+        return trace.Samples.Length == 0 && (TraceB?.Samples.Length ?? 0) == 0
             ? "No recorded car samples for the selected laps" + note
             : "Lap traces ready" + note;
     }, token);

@@ -33,7 +33,8 @@ public partial class App : Application
             ConnectTimeout = TimeSpan.FromSeconds(8),
             PooledConnectionLifetime = TimeSpan.FromMinutes(5)
         });
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("MotorsportsWorkbench/0.2");
+        var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0";
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"MotorsportsWorkbench/{version}");
         var transport = new ProviderTransport(client, storage);
         workbench = new WorkbenchViewModel(new OpenF1Archive(transport), new JolpicaArchive(transport), storage);
         var window = new MainWindow(workbench, storage);
