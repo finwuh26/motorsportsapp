@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using MotorsportsApp.Data;
@@ -7,6 +8,7 @@ using MotorsportsApp.Data;
 namespace MotorsportsApp.Services.ApiClients;
 
 public sealed class ProviderException(string message) : Exception(message);
+public sealed class LiveAccessException(string message) : Exception(message);
 public record ProviderResult<T>(T Value, bool IsCached = false, bool IsStale = false);
 
 public sealed class ProviderTransport(HttpClient client, LocalStorage storage, TimeProvider? clock = null)
@@ -60,6 +62,24 @@ public sealed class ProviderTransport(HttpClient client, LocalStorage storage, T
         }
     }
 
+    internal async Task<T> ReadLiveAsync<T>(Uri uri, string token, Func<byte[], T> parse, CancellationToken cancellation)
+    {
+        if (uri is not { Scheme: "https", Host: "api.openf1.org", IsDefaultPort: true } || uri.UserInfo.Length > 0 ||
+            !uri.AbsolutePath.StartsWith("/v1/", StringComparison.Ordinal))
+            throw new ArgumentException("Unknown live data endpoint.", nameof(uri));
+        try
+        {
+            var bytes = await RequestAsync(uri, openF1, cancellation, token).ConfigureAwait(false);
+            return await Task.Run(() => parse(bytes), cancellation).ConfigureAwait(false);
+        }
+        catch (Exception error) when (!cancellation.IsCancellationRequested &&
+            error is HttpRequestException or IOException or JsonException or OperationCanceledException)
+        {
+            storage.Log("warning", "openf1_live", error.GetType().Name);
+            throw new ProviderException("OpenF1 did not return usable live data.");
+        }
+    }
+
     private static bool IsStorageError(Exception error) =>
         error is SqliteException or IOException or UnauthorizedAccessException;
 
@@ -77,7 +97,7 @@ public sealed class ProviderTransport(HttpClient client, LocalStorage storage, T
         }
     }
 
-    private async Task<byte[]> RequestAsync(Uri uri, Gate gate, CancellationToken token)
+    private async Task<byte[]> RequestAsync(Uri uri, Gate gate, CancellationToken token, string? bearer = null)
     {
         await gate.Mutex.WaitAsync(token).ConfigureAwait(false);
         try
@@ -92,7 +112,10 @@ public sealed class ProviderTransport(HttpClient client, LocalStorage storage, T
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             gate.NextRequest = clock.GetUtcNow() + gate.Spacing;
-            using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+            if (bearer is not null)
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.TooManyRequests)
             {
                 var retry = response.Headers.RetryAfter;
@@ -100,6 +123,15 @@ public sealed class ProviderTransport(HttpClient client, LocalStorage storage, T
                 var requested = retry?.Date ?? clock.GetUtcNow().Add(retry?.Delta ?? TimeSpan.FromSeconds(30));
                 gate.RetryAfter = requested > minimum ? requested : minimum;
                 throw new ProviderException("Provider rate limit reached. Try again later.");
+            }
+            if (bearer is not null)
+            {
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                    return "[]"u8.ToArray();
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                    throw new LiveAccessException("OpenF1 rejected this token. Supply a fresh access token.");
+                if (response.StatusCode == HttpStatusCode.Forbidden)
+                    throw new LiveAccessException("This OpenF1 token does not have access to the live feed.");
             }
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                 throw new ProviderException("The provider restricted this request. Recently active sessions can require paid access.");

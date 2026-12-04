@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MotorsportsApp.Desktop"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="Motorsports Workbench" Icon="Assets/Workbench.ico"
+        Title="{x:Static local:WorkbenchBrand.Name}" Icon="Assets/Workbench.ico"
         Width="1360" Height="850" MinWidth="960" MinHeight="650"
         WindowStartupLocation="CenterScreen" Background="{StaticResource Canvas}" Foreground="{StaticResource Text}"
         FontFamily="Segoe UI" FontSize="13" WindowStyle="None" SnapsToDevicePixels="True"
@@ -21,6 +21,7 @@
         <KeyBinding Key="D4" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="3"/>
         <KeyBinding Key="D5" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="4"/>
         <KeyBinding Key="D6" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="5"/>
+        <KeyBinding Key="D7" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="6"/>
         <KeyBinding Key="Escape" Command="{x:Static local:MainWindow.CancelRequest}"/>
     </Window.InputBindings>
     <Grid>
@@ -34,9 +35,9 @@
         <Border Background="#191E21" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="False">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="15,0,0,0">
-                    <Path Width="22" Height="16" Data="M0,15 L5,1 9,1 11,9 16,1 21,1 16,15 12,15 15,7 10,15 7,7 4,15 Z"
-                          Fill="{StaticResource Accent}" Stretch="Uniform" Margin="0,0,10,0"/>
-                    <TextBlock Text="MOTORSPORTS WORKBENCH" FontWeight="SemiBold"/>
+                    <Image Width="22" Height="22" Source="Assets/Workbench.ico" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="{x:Static local:WorkbenchBrand.Name}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="{x:Static local:WorkbenchBrand.Version}" Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" shell:WindowChrome.IsHitTestVisibleInChrome="True">
                     <Button Content="−" Click="MinimizeClick" Style="{StaticResource Chrome}" AutomationProperties.Name="Minimize"/>
@@ -57,7 +58,7 @@
             </DockPanel>
         </Border>
 
-        <Grid Grid.Row="1" Margin="24,16,24,13">
+        <Grid Grid.Row="1" Margin="24,16,24,13" Visibility="{Binding IsArchiveWorkspace, Converter={StaticResource VisibleWhen}}">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <StackPanel>
@@ -90,6 +91,13 @@
                 </Button>
             </Grid>
         </Grid>
+
+        <StackPanel Grid.Row="1" Margin="24,16,24,13" Visibility="{Binding IsLiveWorkspace, Converter={StaticResource VisibleWhen}}">
+            <TextBlock Text="OPENF1 · LIVE" Style="{StaticResource Meta}" Foreground="{StaticResource Accent}"/>
+            <TextBlock Text="Live sessions" FontSize="32" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding Live.ActiveSession.DisplayName, FallbackValue='Session discovery and timing', TargetNullValue='Session discovery and timing'}"
+                       Foreground="{StaticResource Muted}"/>
+        </StackPanel>
 
         <TabControl Grid.Row="2" SelectedIndex="{Binding Workspace, Mode=TwoWay}" Margin="24,0,24,0">
             <TabItem Header="_Timing">
@@ -395,9 +403,12 @@
                     </DockPanel>
                 </Border>
             </TabItem>
+            <TabItem Header="_Live">
+                <local:LiveWorkspaceView DataContext="{Binding Live}"/>
+            </TabItem>
         </TabControl>
 
-        <Border Grid.Row="3" Background="#191E21" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Margin="0,12,0,0">
+        <Border Grid.Row="3" Visibility="{Binding IsArchiveWorkspace, Converter={StaticResource VisibleWhen}}" Background="#191E21" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Margin="0,12,0,0">
             <Grid Margin="24,8,24,7">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>

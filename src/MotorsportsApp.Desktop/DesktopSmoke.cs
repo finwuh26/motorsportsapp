@@ -47,18 +47,21 @@ internal static class DesktopSmoke
                 Math.Abs(timeline.Value - model.Cursor) > .01 || Math.Abs(timeline.Maximum - model.Duration) > .01)
                 throw new InvalidOperationException("The playback cursor did not propagate to the timeline.");
             model.Cursor = startCursor;
-            string[] tabs = ["timing", "telemetry", "strategy", "championship", "pace", "results"];
+            string[] tabs = ["timing", "telemetry", "strategy", "championship", "pace", "results", "live"];
             for (var i = 0; i < tabs.Length; i++)
             {
                 model.Workspace = i;
                 await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+                if (i == WorkbenchViewModel.LiveWorkspace &&
+                    (timeline.IsVisible || model.Live.CanStart || model.Live.Timing.Length > 0 || model.Live.Connection != "Disconnected"))
+                    throw new InvalidOperationException("The live workspace showed replay controls or initiated a connection.");
                 Capture(window, Path.Combine(folder, tabs[i] + ".png"));
             }
             if (bindingErrors.GetStringBuilder().Length > 0)
                 throw new InvalidOperationException(bindingErrors.ToString());
             using var process = Process.GetCurrentProcess();
             File.WriteAllText(Path.Combine(folder, "desktop-smoke.txt"),
-                FormattableString.Invariant($"Demo, analysis, workspace rendering and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after six workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
+                FormattableString.Invariant($"Demo, analysis, seven workspaces, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after seven workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
             return 0;
         }
         catch (Exception error)

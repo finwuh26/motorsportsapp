@@ -8,8 +8,8 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationIcon>Assets/Workbench.ico</ApplicationIcon>
     <AssemblyName>MotorsportsWorkbench</AssemblyName>
-    <AssemblyTitle>Motorsports Workbench</AssemblyTitle>
-    <Product>Motorsports Workbench</Product>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <Description>Live timing and historical motorsport telemetry for Windows.</Description>
   </PropertyGroup>
   <PropertyGroup Condition="'$(BuildPortable)' == 'true'">
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

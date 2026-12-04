@@ -9,7 +9,7 @@ public sealed class OpenF1Archive(ProviderTransport transport, TimeProvider? clo
 {
     private readonly TimeProvider clock = clock ?? TimeProvider.System;
     private static readonly TimeSpan ArchiveAge = TimeSpan.FromDays(14);
-    private static readonly JsonSerializerOptions Json = new()
+    internal static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         NumberHandling = JsonNumberHandling.AllowReadingFromString,
@@ -204,7 +204,7 @@ public sealed class OpenF1Archive(ProviderTransport transport, TimeProvider? clo
             return rows.Where(item => item is not null && valid(item)).ToArray();
         }, token);
 
-    private static string DateQuery(DateTimeOffset value) =>
+    internal static string DateQuery(DateTimeOffset value) =>
         Uri.EscapeDataString(value.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture));
     private static string? Status<T>(ProviderResult<T>? value, string name) =>
         value is null ? $"{name} unavailable" : value.IsStale ? $"{name} from older cache" : null;
@@ -213,11 +213,11 @@ public sealed class OpenF1Archive(ProviderTransport transport, TimeProvider? clo
         try { return await request.ConfigureAwait(false); }
         catch (ProviderException) { return null; }
     }
-    private static bool InRange(double? value, double min, double max) =>
+    internal static bool InRange(double? value, double min, double max) =>
         value is null || (double.IsFinite(value.Value) && value >= min && value <= max);
-    private static bool IsText(string? text, int max) =>
+    internal static bool IsText(string? text, int max) =>
         !string.IsNullOrWhiteSpace(text) && text.Length <= max && !text.Any(char.IsControl);
-    private static bool OptionalText(string? text, int max) => text is null || IsText(text, max) || text == "";
+    internal static bool OptionalText(string? text, int max) => text is null || IsText(text, max) || text == "";
 
     private sealed class IntervalValueConverter : JsonConverter<string>
     {

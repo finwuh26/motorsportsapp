@@ -116,7 +116,7 @@ public partial class MainWindow : Window
             using var iconStream = Application.GetResourceStream(
                 new Uri("pack://application:,,,/Assets/Workbench.ico")).Stream;
             trayIcon = new System.Drawing.Icon(iconStream);
-            tray = new Forms.NotifyIcon { Icon = trayIcon, Text = "Motorsports Workbench" };
+            tray = new Forms.NotifyIcon { Icon = trayIcon, Text = WorkbenchBrand.Name };
             tray.DoubleClick += (_, _) => Dispatcher.Invoke(RestoreFromTray);
             tray.ContextMenuStrip = new Forms.ContextMenuStrip();
             tray.ContextMenuStrip.Items.Add("Open workbench", null, (_, _) => Dispatcher.Invoke(RestoreFromTray));
@@ -148,6 +148,11 @@ public partial class MainWindow : Window
     private void CancelClick(object sender, RoutedEventArgs e) => CancelOperations();
     private void CancelOperations()
     {
+        if (viewModel.IsLiveWorkspace && viewModel.Live.CanDisconnect)
+        {
+            viewModel.Live.StopCommand.Execute(null);
+            return;
+        }
         viewModel.FindSessionsCommand.Cancel();
         viewModel.OpenArchiveCommand.Cancel();
         viewModel.CompareCommand.Cancel();
@@ -172,7 +177,7 @@ public partial class MainWindow : Window
         stack.Children.Add(new TextBlock { Text = "Workbench controls", FontSize = 22, FontWeight = FontWeights.SemiBold });
         stack.Children.Add(new TextBlock
         {
-            Text = "Ctrl+1–6  Switch workspace\nCtrl+P  Play or pause\nCtrl+D  Open the demo\nEsc  Cancel provider requests\nArrow keys  Inspect a focused chart or timeline",
+            Text = "Ctrl+1–7  Switch workspace\nCtrl+P  Play or pause\nCtrl+D  Open the demo\nEsc  Cancel provider requests or disconnect live\nArrow keys  Inspect a focused chart or timeline",
             Margin = new Thickness(0, 12, 0, 10),
             TextWrapping = TextWrapping.Wrap
         });

@@ -21,7 +21,7 @@ public partial class App : Application
         base.OnStartup(e);
         var smokeFolder = e.Args is ["--smoke-test", var folder] ? Path.GetFullPath(folder) : null;
         var storage = new LocalStorage(smokeFolder is null ? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MotorsportsWorkbench")
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), WorkbenchBrand.AppId)
             : Path.Combine(smokeFolder, "profile"));
         DispatcherUnhandledException += (_, args) =>
             storage.Log("error", "dispatcher_unhandled", args.Exception.GetType().Name);
@@ -33,10 +33,10 @@ public partial class App : Application
             ConnectTimeout = TimeSpan.FromSeconds(8),
             PooledConnectionLifetime = TimeSpan.FromMinutes(5)
         });
-        var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0";
-        client.DefaultRequestHeaders.UserAgent.ParseAdd($"MotorsportsWorkbench/{version}");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"{WorkbenchBrand.AppId}/{WorkbenchBrand.Version}");
         var transport = new ProviderTransport(client, storage);
-        workbench = new WorkbenchViewModel(new OpenF1Archive(transport), new JolpicaArchive(transport), storage);
+        workbench = new WorkbenchViewModel(new OpenF1Archive(transport), new JolpicaArchive(transport), storage,
+            new LiveWorkspaceViewModel(new OpenF1Live(transport)));
         var window = new MainWindow(workbench, storage);
         MainWindow = window;
         window.Show();

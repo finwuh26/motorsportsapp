@@ -84,22 +84,29 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     [ObservableProperty] private int historyTab;
     [ObservableProperty] private string historyCaption = "Choose a season and load standings or its race calendar.";
 
-    public WorkbenchViewModel(OpenF1Archive openF1, JolpicaArchive jolpica, LocalStorage storage)
+    public WorkbenchViewModel(OpenF1Archive openF1, JolpicaArchive jolpica, LocalStorage storage,
+        LiveWorkspaceViewModel live)
     {
         this.openF1 = openF1;
         this.jolpica = jolpica;
         this.storage = storage;
+        Live = live;
         preferences = storage.LoadPreferences<Preferences>();
         preferences.Drivers = new HashSet<string>(preferences.Drivers ?? [], StringComparer.OrdinalIgnoreCase);
         preferences.Teams = new HashSet<string>(preferences.Teams ?? [], StringComparer.OrdinalIgnoreCase);
         sidebarWidth = double.IsFinite(preferences.SidebarWidth) ? Math.Clamp(preferences.SidebarWidth, 250, 560) : 350;
-        workspace = Math.Clamp(preferences.Workspace, 0, 5);
+        workspace = Math.Clamp(preferences.Workspace, 0, LiveWorkspace);
         showControl = preferences.ShowControl;
         minimizeToTray = preferences.MinimizeToTray;
         data = DemoSession.Create();
         replay = new Replay(data);
         UseSession(data);
     }
+
+    public const int LiveWorkspace = 6;
+    public LiveWorkspaceViewModel Live { get; }
+    public bool IsArchiveWorkspace => Workspace != LiveWorkspace;
+    public bool IsLiveWorkspace => !IsArchiveWorkspace;
 
     public SessionData Data => data;
     public Driver[] Drivers => data.Drivers;
@@ -134,6 +141,14 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     }
 
     private static string Value(double? value, string unit) => value is { } number ? $"{number:0.#}{unit}" : "—";
+
+    partial void OnWorkspaceChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsArchiveWorkspace));
+        OnPropertyChanged(nameof(IsLiveWorkspace));
+        if (value == LiveWorkspace)
+            IsPlaying = false;
+    }
 
     partial void OnCursorChanged(double value) => UpdateFrame();
     partial void OnIsPlayingChanged(bool value) => OnPropertyChanged(nameof(PlaybackLabel));
@@ -265,7 +280,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void TogglePlayback()
     {
-        if (IsBusy)
+        if (IsBusy || !IsArchiveWorkspace)
             return;
         if (!IsPlaying && Cursor >= Duration)
             Cursor = 0;
@@ -302,6 +317,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     {
         if (IsBusy)
             return;
+        if (!IsArchiveWorkspace)
+            Workspace = 0;
         UseSession(DemoSession.Create());
         Status = "Offline demonstration ready";
     }
@@ -422,6 +439,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        Live.Dispose();
         lifetime.Cancel();
         lifetime.Dispose();
     }
