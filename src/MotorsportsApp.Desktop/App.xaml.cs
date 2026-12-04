@@ -1,119 +1,45 @@
-﻿using System.Windows;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Http;
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Windows;
 using MotorsportsApp.Core.ViewModels;
-using MotorsportsApp.Data.Context;
-using MotorsportsApp.Services.Interfaces;
+using MotorsportsApp.Data;
 using MotorsportsApp.Services.ApiClients;
-using MotorsportsApp.Services.Caching;
 
 namespace MotorsportsApp.Desktop;
 
-/// <summary>
-/// Interaction logic for App.xaml
-/// </summary>
 public partial class App : Application
 {
-    private readonly IHost _host;
+    private HttpClient? client;
+    private WorkbenchViewModel? workbench;
 
-    public App()
+    protected override void OnStartup(StartupEventArgs e)
     {
-        _host = Host.CreateDefaultBuilder()
-            .ConfigureServices((context, services) =>
-            {
-                // Database
-                services.AddDbContext<MotorsportsDbContext>(options =>
-                    options.UseSqlite("Data Source=motorsports.db"));
-
-                // Memory Cache
-                services.AddMemoryCache();
-
-                // HTTP Client Factory
-                services.AddHttpClient();
-
-                // API Clients - register as separate services for composite
-                services.AddTransient<ErgastApiClient>();
-                services.AddTransient<OpenF1ApiClient>();
-
-                // Composite service with multiple API clients
-                services.AddSingleton<CompositeF1DataService>(sp =>
-                {
-                    var apiClients = new List<IF1DataService>
-                    {
-                        sp.GetRequiredService<ErgastApiClient>(),
-                        sp.GetRequiredService<OpenF1ApiClient>()
-                    };
-                    var logger = sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CompositeF1DataService>>();
-                    return new CompositeF1DataService(apiClients, logger);
-                });
-
-                // Cached service as the primary IF1DataService
-                services.AddSingleton<IF1DataService>(sp =>
-                {
-                    var compositeService = sp.GetRequiredService<CompositeF1DataService>();
-                    var cache = sp.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>();
-                    var logger = sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CachedF1DataService>>();
-                    return new CachedF1DataService(compositeService, cache, logger);
-                });
-
-                services.AddSingleton<ILiveTimingService, MockLiveTimingService>();
-
-                // ViewModels
-                services.AddTransient<MainViewModel>();
-                services.AddTransient<LiveTimingViewModel>();
-
-                // Windows
-                services.AddSingleton<MainWindow>();
-            })
-            .Build();
-    }
-
-    protected override async void OnStartup(StartupEventArgs e)
-    {
-        await _host.StartAsync();
-
-        // Ensure database is created
-        using (var scope = _host.Services.CreateScope())
-        {
-            var dbContext = scope.ServiceProvider.GetRequiredService<MotorsportsDbContext>();
-            await dbContext.Database.EnsureCreatedAsync();
-        }
-
-        var mainWindow = _host.Services.GetRequiredService<MainWindow>();
-        mainWindow.Show();
-
         base.OnStartup(e);
+        var storage = new LocalStorage(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MotorsportsWorkbench"));
+        DispatcherUnhandledException += (_, args) =>
+            storage.Log("error", "dispatcher_unhandled", args.Exception.GetType().Name);
+        client = new HttpClient(new SocketsHttpHandler
+        {
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Brotli,
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            ConnectTimeout = TimeSpan.FromSeconds(8),
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+        });
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("MotorsportsWorkbench/0.2");
+        var transport = new ProviderTransport(client, storage);
+        workbench = new WorkbenchViewModel(new OpenF1Archive(transport), new JolpicaArchive(transport), storage);
+        MainWindow = new MainWindow(workbench, storage);
+        MainWindow.Show();
     }
 
-    protected override async void OnExit(ExitEventArgs e)
+    protected override void OnExit(ExitEventArgs e)
     {
-        await _host.StopAsync();
-        _host.Dispose();
+        workbench?.Dispose();
+        client?.Dispose();
         base.OnExit(e);
     }
 }
-
-// Temporary mock implementation for live timing
-internal class MockLiveTimingService : ILiveTimingService
-{
-    public bool IsConnected { get; private set; }
-    
-    public event EventHandler<MotorsportsApp.Models.Domain.Timing>? TimingDataReceived;
-    public event EventHandler<MotorsportsApp.Models.Domain.Weather>? WeatherDataReceived;
-    public event EventHandler<string>? SessionStatusChanged;
-
-    public Task ConnectAsync(string sessionId)
-    {
-        IsConnected = true;
-        return Task.CompletedTask;
-    }
-
-    public Task DisconnectAsync()
-    {
-        IsConnected = false;
-        return Task.CompletedTask;
-    }
-}
-
