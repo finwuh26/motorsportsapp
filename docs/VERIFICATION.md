@@ -13,7 +13,7 @@ Release build on Linux x64, .NET 10.0.15, AMD EPYC 9V74 cloud host. One local ru
 | Allocated managed bytes per frame | 2,725 |
 | Peak working set of the headless benchmark process | 55.84 MiB |
 
-These results cover the engine. On [Windows Server 2022 CI](https://github.com/finwuh26/motorsportsapp/actions/runs/47445821956), first WPF layout took 1,085 ms from application startup and working set after visiting and capturing all four workspaces was 242.6 MiB. The layout timer starts in WPF startup and excludes native bundle extraction. The working-set figure includes screenshot buffers. Older Windows hardware, cold-start distribution and long-running GUI memory require dedicated testing.
+These results cover the engine. On [Windows Server 2022 CI](https://github.com/finwuh26/motorsportsapp/actions/runs/47446351761), first WPF layout took 1,395 ms from application startup and working set after visiting and capturing all four workspaces was 248.4 MiB. The layout timer starts in WPF startup and excludes native bundle extraction. The working-set figure includes screenshot buffers. Older Windows hardware, cold-start distribution and long-running GUI memory require dedicated testing.
 
 ## Provider integration
 

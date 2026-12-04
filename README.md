@@ -9,6 +9,12 @@ A native Windows workbench for reviewing Formula 1 sessions. Replay timing, insp
 | Strategy | Compare full-session tyre stints and pit windows. Review pit-lane and stationary times where recorded. |
 | Championship | Browse historical driver and constructor standings and season calendars from Jolpica-F1. |
 
+## Workbench preview
+
+![Timing and race control in the simulated Meridian Circuit session](docs/screenshots/timing.png)
+
+[Telemetry comparison and GPS trace](docs/screenshots/telemetry.png) · [Tyre strategy and pit analysis](docs/screenshots/strategy.png)
+
 ## Run on Windows
 
 Download a Windows x64 installer or the self-contained portable app from the [CI builds](https://github.com/finwuh26/motorsportsapp/actions/workflows/ci.yml). Development builds are unsigned. See [installation and checksums](BUILD.md) for details and supported operating systems.
