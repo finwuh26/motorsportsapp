@@ -2,7 +2,15 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Changes are recorded here before release.
 
-## 0.2.0 (unreleased)
+## 0.3.0 (unreleased)
+
+- Added a sector-aligned, speed-integrated lap progress axis and B-minus-A delta. Elapsed time stays available if a trace is sparse, includes a pit visit, or lacks matching sectors.
+- Linked the primary GPS trace to the telemetry inspection cursor.
+- Added a Pace workspace with driver lap-time comparisons, best and median times, and a pit and opening-lap filter.
+- Added a Results workspace with OpenF1 classification, race and sprint grid matching, qualifying phase gaps and positions gained where both positions exist.
+- Added pace and aligned delta CSV exports, regression tests and Windows smoke coverage for six workspaces.
+
+## 0.2.0
 
 ### Added
 

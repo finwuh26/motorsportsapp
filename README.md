@@ -5,9 +5,11 @@ A native Windows workbench for reviewing Formula 1 sessions. Replay timing, insp
 | Workspace | What you can do |
 | --- | --- |
 | Timing | Scrub and replay recorded positions, gaps and intervals. Inspect lap and sector splits, tyre age, weather and race control. Flag favourite drivers and teams. |
-| Telemetry | Compare timed laps by elapsed time across speed, throttle, brake, gear, RPM and the provider DRS code. Inspect the primary GPS trace and available mini-sector status. |
+| Telemetry | Compare car channels by elapsed time or estimated lap progress. Inspect a sector-aligned time delta, linked GPS trace and available mini-sector status. |
 | Strategy | Compare full-session tyre stints and pit windows. Review pit-lane and stationary times where recorded. |
 | Championship | Browse historical driver and constructor standings and season calendars from Jolpica-F1. |
+| Pace | Compare recorded lap times, medians and best laps, with an optional pit and opening-lap filter. |
+| Results | Review provider classifications, starting grids and grid-to-finish changes where data is available. |
 
 ## Workbench preview
 
@@ -22,13 +24,13 @@ Download a Windows x64 installer or the self-contained portable app from the [CI
 1. Open the app and press **Play** to explore the simulated session. Use the timeline to jump to a point in the race.
 2. To open recorded data, choose an archive year, select **Find sessions**, then choose a completed session and select **Open archive**.
 3. Open **Telemetry**, select two drivers and timed laps, and select **Compare laps**. Hover or use the arrow keys on a focused plot to inspect recorded samples.
-4. Use **Export** to save a timing frame or selected traces as CSV, or the loaded session with any selected traces as JSON.
+4. Use **Export** for timing, telemetry, aligned delta and lap pace CSVs, or save the loaded session and selected traces as JSON.
 
 An OpenF1 archive fetch can take several seconds. Previously fetched feeds can be reopened from the local cache. The app shows when an older cached feed is used or when an optional feed is unavailable.
 
 | Shortcut | Action |
 | --- | --- |
-| Ctrl+1 through Ctrl+4 | Switch workspace |
+| Ctrl+1 through Ctrl+6 | Switch workspace |
 | Ctrl+P | Play or pause |
 | Ctrl+D | Return to the offline demonstration |
 | Esc | Cancel a provider request |
@@ -36,7 +38,7 @@ An OpenF1 archive fetch can take several seconds. Previously fetched feeds can b
 
 ## Project status
 
-Historical review and offline demo are the shipping modes. Live access, distance alignment and signed automatic delivery are on the [public roadmap](FEATURES.md). [Data coverage and terms](docs/DATA-SOURCES.md), [architecture](ARCHITECTURE.md), [verification](docs/VERIFICATION.md) and the [changelog](CHANGELOG.md) describe the implementation in detail.
+Historical review and offline demo are the shipping modes. Live access, higher-fidelity positioning and signed automatic delivery are on the [public roadmap](FEATURES.md). [Data coverage and terms](docs/DATA-SOURCES.md), [lap analysis methodology](docs/LAP-ANALYSIS.md), [architecture](ARCHITECTURE.md), [verification](docs/VERIFICATION.md) and the [changelog](CHANGELOG.md) describe the implementation in detail.
 
 [Build locally](BUILD.md) · [Develop](DEVELOPMENT.md) · [Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md)
 

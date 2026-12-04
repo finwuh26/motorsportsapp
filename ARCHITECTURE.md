@@ -12,7 +12,7 @@ The shell starts with the deterministic offline demo. Network requests begin onl
 
 Replay indexes events by driver once. Each frame uses binary lookup of the most recent recorded value at or before the cursor. Completed laps appear only after an observed start plus a positive lap time. Tyre age uses a recorded lap boundary and provider stint starting age. Positions, gaps and intervals can arrive at different times and are shown as last known observations. Unavailable values remain blank. Adjusting the replay slider creates a new frame without re-fetching data.
 
-Plots render into retained WPF geometries and cache their static layers between pointer updates. Brake, gear and DRS status use step lines. A gap in samples breaks the line. The car chart aligns laps by seconds from each recorded start. GPS geometry uses OpenF1 relative coordinates and the active lap, with hover and keyboard inspection. The timing grid uses recycled rows. The replay timer stops when playback pauses or the window is minimized.
+Plots render into retained WPF geometries and cache their static layers between pointer updates. Brake, gear and DRS status use step lines. A gap in samples breaks the line. The car chart supports elapsed time and a sector-calibrated progress axis when both speed feeds pass coverage checks. A linked cursor locates the nearest recorded GPS sample on lap A. Pace and classification are computed at session or selection changes, independently of replay frames. GPS geometry uses OpenF1 relative coordinates and the active lap, with hover and keyboard inspection. The timing grid uses recycled rows. The replay timer stops when playback pauses or the window is minimized.
 
 ## Storage and distribution
 
