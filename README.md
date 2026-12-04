@@ -13,9 +13,9 @@ A native Windows workbench for reviewing Formula 1 sessions. Replay timing, insp
 
 ## Workbench preview
 
-![Timing and race control in the simulated Meridian Circuit session](docs/screenshots/timing.png)
+![Aligned telemetry with time delta and linked GPS trace on the simulated Meridian Circuit](docs/screenshots/telemetry.png)
 
-[Telemetry comparison and GPS trace](docs/screenshots/telemetry.png) · [Tyre strategy and pit analysis](docs/screenshots/strategy.png)
+[Timing and race control](docs/screenshots/timing.png) · [Tyre strategy](docs/screenshots/strategy.png) · [Lap pace](docs/screenshots/pace.png) · [Session results](docs/screenshots/results.png)
 
 ## Run on Windows
 

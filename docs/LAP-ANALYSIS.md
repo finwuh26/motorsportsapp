@@ -16,7 +16,7 @@ Estimated progress inside a sector is sensitive to sample cadence, the recorded 
 
 Pace compares recorded durations by lap number. The default filter omits the opening race lap and known pit-in and pit-out laps. The plot leaves gaps for excluded and missing laps. Best and median use only the shown laps. Weather, fuel load, traffic, safety cars and track evolution stay in the observed times.
 
-Results uses OpenF1's separate session-result and starting-grid feeds. For qualifying, the grid shows the latest available phase gap and hovering displays all available phase gaps. On sprint weekends, OpenF1 may associate both starting grids with the qualifying sessions. The workbench matches the race or sprint to its own qualifying session within the meeting. Missing grid data leaves the cell blank. Positions gained require a recorded grid slot and finish position with no DNF, DNS or disqualification flag.
+Results uses OpenF1's separate session-result and starting-grid feeds. For qualifying, the results table shows the latest available phase gap and hovering displays all available phase gaps. On sprint weekends, OpenF1 may associate both starting grids with the qualifying sessions. The workbench matches the race or sprint to its own qualifying session within the meeting. Missing grid data leaves the cell blank. Positions gained require a recorded grid slot and finish position with no DNF, DNS or disqualification flag.
 
 [OpenF1 session results and starting grid](https://openf1.org/docs/#session-result)
 
