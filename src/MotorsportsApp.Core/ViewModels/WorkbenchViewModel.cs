@@ -142,6 +142,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         IsPlaying = false;
         data = session;
         replay = new Replay(session);
+        OnPropertyChanged(nameof(Duration));
         TraceA = null;
         TraceB = null;
         OnPropertyChanged(nameof(Drivers));
@@ -165,7 +166,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         }
 
         foreach (var property in new[] { nameof(CircuitName), nameof(Source), nameof(SessionLabel),
-                     nameof(Duration), nameof(Strategy), nameof(StrategyLaps), nameof(PitStops), nameof(Data) })
+                     nameof(Strategy), nameof(StrategyLaps), nameof(PitStops), nameof(Data) })
             OnPropertyChanged(property);
     }
 

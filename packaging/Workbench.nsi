@@ -18,6 +18,7 @@ InstallDir "$LOCALAPPDATA\Programs\Motorsports Workbench"
 InstallDirRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MotorsportsWorkbench" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
+SetDateSave off
 ManifestDPIAware true
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=1033 "ProductName" "Motorsports Workbench"

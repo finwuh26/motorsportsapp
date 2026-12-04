@@ -22,7 +22,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14c95bf1 # v5
@@ -40,6 +40,11 @@ jobs:
       - name: Build portable Windows executable
         shell: cmd
         run: publish.bat
+      - name: Record portable hash
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash 'artifacts/portable/MotorsportsWorkbench.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  MotorsportsWorkbench.exe" | Set-Content -Encoding ascii 'artifacts/portable/SHA256SUMS.txt'
       - name: Run WPF smoke test and capture workspaces
         shell: pwsh
         run: |
@@ -52,7 +57,7 @@ jobs:
           if ($app.ExitCode -ne 0) { throw "Desktop smoke test failed ($($app.ExitCode))." }
       - name: Upload Windows executable and WPF screenshots
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-x64-workbench
           path: |
@@ -65,7 +70,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14c95bf1 # v5
@@ -78,11 +83,37 @@ jobs:
           export NSISDIR="$RUNNER_TEMP/nsis/usr/share/nsis"
           export PATH="$RUNNER_TEMP/nsis/usr/bin:$PATH"
           bash publish.sh
-          (cd artifacts && sha256sum portable/MotorsportsWorkbench.exe *Setup*.exe > SHA256SUMS.txt)
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+          (cd artifacts && sha256sum *Setup*.exe > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-x64-installer
           path: |
             artifacts/*Setup*.exe
             artifacts/SHA256SUMS.txt
           if-no-files-found: error
+
+  installer-smoke:
+    needs: installer
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-x64-installer
+          path: installer
+      - name: Verify per-user install and uninstall
+        shell: pwsh
+        run: |
+          $setup = Get-Item 'installer/*Setup*.exe'
+          $expectedHash = (Get-Content 'installer/SHA256SUMS.txt' -Raw).Split(' ')[0]
+          if ((Get-FileHash $setup.FullName -Algorithm SHA256).Hash -ne $expectedHash) { throw 'Installer checksum mismatch' }
+          $registry = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/MotorsportsWorkbench'
+          $program = Join-Path $env:LOCALAPPDATA 'Programs/Motorsports Workbench'
+          $install = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "Installer exited $($install.ExitCode)" }
+          if (-not (Test-Path "$program/MotorsportsWorkbench.exe")) { throw 'Application missing after install' }
+          if (-not (Test-Path "$program/LICENSE.txt")) { throw 'License missing after install' }
+          if (-not (Test-Path $registry)) { throw 'Uninstall record missing' }
+          $remove = Start-Process -FilePath "$program/Uninstall.exe" -ArgumentList '/S' -PassThru -Wait
+          if ($remove.ExitCode -ne 0) { throw "Uninstaller exited $($remove.ExitCode)" }
+          if ((Test-Path "$program/MotorsportsWorkbench.exe") -or (Test-Path $registry)) { throw 'Uninstall left app registered' }

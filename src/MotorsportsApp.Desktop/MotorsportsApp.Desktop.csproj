@@ -22,6 +22,6 @@
   <ItemGroup>
     <ProjectReference Include="../MotorsportsApp.Core/MotorsportsApp.Core.csproj" />
     <Resource Include="Assets/Workbench.ico" />
-    <Content Include="../../LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>

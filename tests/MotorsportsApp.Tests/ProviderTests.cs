@@ -85,6 +85,21 @@ public sealed class ProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task ProviderOutageFailsQueuedRequestsWithoutAnotherConnection()
+    {
+        var handler = new Handler(_ => new(HttpStatusCode.ServiceUnavailable));
+        using var client = new HttpClient(handler);
+        var transport = new ProviderTransport(client, new LocalStorage(folder), clock);
+        var first = transport.ReadAsync(new Uri("https://api.openf1.org/v1/laps"),
+            TimeSpan.Zero, bytes => bytes.Length, default);
+        await Assert.ThrowsAsync<ProviderException>(() => first);
+        var second = await Assert.ThrowsAsync<ProviderException>(() => transport.ReadAsync(
+            new Uri("https://api.openf1.org/v1/weather"), TimeSpan.Zero, bytes => bytes.Length, default));
+        Assert.Contains("temporarily unavailable", second.Message);
+        Assert.Equal(1, handler.Calls);
+    }
+
+    [Fact]
     public async Task TransportRejectsUnapprovedHostsAndHonorsCancellation()
     {
         var handler = new Handler(_ => throw new InvalidOperationException("Unexpected HTTP request"));

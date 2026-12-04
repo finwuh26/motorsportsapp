@@ -85,6 +85,8 @@ public sealed class ProviderTransport(HttpClient client, LocalStorage storage, T
             var now = clock.GetUtcNow();
             if (gate.RetryAfter > now)
                 throw new ProviderException($"Provider limit reached. Try again after {gate.RetryAfter.ToLocalTime():HH:mm:ss}.");
+            if (gate.UnavailableUntil > now)
+                throw new ProviderException("Provider temporarily unavailable. Try again shortly or open the offline demo.");
             if (gate.NextRequest > now)
                 await Task.Delay(gate.NextRequest - now, clock, token).ConfigureAwait(false);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -120,8 +122,17 @@ public sealed class ProviderTransport(HttpClient client, LocalStorage storage, T
             }
             finally { ArrayPool<byte>.Shared.Return(buffer); }
         }
+        catch (Exception error) when (!token.IsCancellationRequested && IsTransient(error))
+        {
+            // One failed connection is enough. Queued requests can fall back to cached feeds immediately.
+            gate.UnavailableUntil = clock.GetUtcNow().AddSeconds(20);
+            throw;
+        }
         finally { gate.Mutex.Release(); }
     }
+
+    private static bool IsTransient(Exception error) => error is IOException or OperationCanceledException ||
+        error is HttpRequestException request && (request.StatusCode is null || (int)request.StatusCode.Value >= 500);
 
     private sealed class Gate(TimeSpan spacing)
     {
@@ -129,5 +140,6 @@ public sealed class ProviderTransport(HttpClient client, LocalStorage storage, T
         public TimeSpan Spacing { get; } = spacing;
         public DateTimeOffset NextRequest { get; set; }
         public DateTimeOffset RetryAfter { get; set; }
+        public DateTimeOffset UnavailableUntil { get; set; }
     }
 }
