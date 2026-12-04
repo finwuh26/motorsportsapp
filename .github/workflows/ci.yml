@@ -1,0 +1,88 @@
+name: Verify and package Workbench
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - name: Restore and audit dependencies
+        shell: pwsh
+        run: dotnet restore MotorsportsApp.slnx --locked-mode '-p:WarningsAsErrors=NU1900%3BNU1901%3BNU1902%3BNU1903%3BNU1904%3BNU1905'
+      - name: Build and test
+        shell: pwsh
+        run: |
+          dotnet build MotorsportsApp.slnx -c Release --no-restore -warnaserror
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet test tests/MotorsportsApp.Tests -c Release --no-build
+      - name: Build portable Windows executable
+        shell: cmd
+        run: publish.bat
+      - name: Run WPF smoke test and capture workspaces
+        shell: pwsh
+        run: |
+          $folder = Join-Path $pwd 'artifacts/ui'
+          $launchArguments = @('--smoke-test', ('"{0}"' -f $folder))
+          $app = Start-Process -FilePath 'artifacts/portable/MotorsportsWorkbench.exe' -ArgumentList $launchArguments -PassThru
+          if (-not $app.WaitForExit(120000)) { $app.Kill(); throw 'Desktop smoke test timed out.' }
+          $app.Refresh()
+          Get-Content "$folder/desktop-smoke.txt"
+          if ($app.ExitCode -ne 0) { throw "Desktop smoke test failed ($($app.ExitCode))." }
+      - name: Upload Windows executable and WPF screenshots
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: windows-x64-workbench
+          path: |
+            artifacts/portable/
+            artifacts/ui/*.png
+            artifacts/ui/desktop-smoke.txt
+          if-no-files-found: warn
+
+  installer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - name: Fetch and verify NSIS 3.11
+        run: bash packaging/fetch-nsis.sh "$RUNNER_TEMP/nsis"
+      - name: Build installer and checksums
+        run: |
+          export NSISDIR="$RUNNER_TEMP/nsis/usr/share/nsis"
+          export PATH="$RUNNER_TEMP/nsis/usr/bin:$PATH"
+          bash publish.sh
+          (cd artifacts && sha256sum portable/MotorsportsWorkbench.exe *Setup*.exe > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: windows-x64-installer
+          path: |
+            artifacts/*Setup*.exe
+            artifacts/SHA256SUMS.txt
+          if-no-files-found: error
