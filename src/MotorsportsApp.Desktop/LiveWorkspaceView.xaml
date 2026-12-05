@@ -6,7 +6,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
         <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
-                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Button Content="Access token…" Click="AccessTokenClick" IsEnabled="{Binding IsIdle}"/>
             <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding CanRefresh}" Margin="7,0,0,0"/>
             <ComboBox Grid.Column="2" ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}"
@@ -15,6 +15,8 @@
             <Button Grid.Column="3" Content="Start live" Style="{StaticResource Primary}" Command="{Binding StartCommand}"
                     IsEnabled="{Binding CanStart}" Margin="7,0,0,0"/>
             <Button Grid.Column="4" Content="Disconnect" Command="{Binding StopCommand}" IsEnabled="{Binding CanDisconnect}" Margin="7,0,0,0"/>
+            <Button Grid.Column="5" Content="Export CSV" Click="ExportTimingClick" IsEnabled="{Binding CanExport}" Margin="7,0,0,0"
+                    ToolTip="Save the current observations and their provider timestamps"/>
         </Grid>
         <Border Grid.Row="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1" Margin="0,10,0,10" Padding="11,8">
             <Grid>
@@ -49,7 +51,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="POS" Binding="{Binding Rank}" Width="45"/>
                             <DataGridTextColumn Header="CAR" Binding="{Binding Driver.DriverNumber}" Width="45"/>
-                            <DataGridTextColumn Header="DRIVER" Binding="{Binding Driver.NameAcronym, TargetNullValue=—}" Width="1.1*"/>
+                            <DataGridTextColumn Header="DRV" Binding="{Binding Driver.NameAcronym, TargetNullValue=—}" Width="1.1*"/>
                             <DataGridTemplateColumn Header="TEAM" Width="2*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate><TextBlock Text="{Binding Driver.TeamName, TargetNullValue=—}" TextTrimming="CharacterEllipsis"

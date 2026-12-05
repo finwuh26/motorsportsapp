@@ -41,6 +41,11 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     private readonly JolpicaArchive jolpica;
     private readonly LocalStorage storage;
     private readonly Preferences preferences;
+    private readonly SavedReviews savedReviews;
+    private LapTrace[] offlineTraces = [];
+    private bool offlineCopy;
+    private int? lapCueDriver;
+    private bool replacingFrame;
     private readonly CancellationTokenSource lifetime = new();
     private double sidebarWidth;
     private SessionData data;
@@ -79,6 +84,15 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     [ObservableProperty] private PaceRow[] paceRows = [];
     [ObservableProperty] private ClassificationRow[] classification = [];
     [ObservableProperty] private Standing[] standings = [];
+    [ObservableProperty] private LocalStorage.SavedSessionInfo[] savedSessions = [];
+    [ObservableProperty] private LocalStorage.SavedSessionInfo? selectedSavedSession;
+    [ObservableProperty] private ReviewBookmark[] bookmarks = [];
+    [ObservableProperty] private ReviewBookmark? selectedBookmark;
+    [ObservableProperty] private string bookmarkLabel = "";
+    [ObservableProperty] private ReplayCue[] eventCues = [];
+    [ObservableProperty] private ReplayCue[] lapCues = [];
+    [ObservableProperty] private ReplayCue? selectedEventCue;
+    [ObservableProperty] private ReplayCue? selectedLapCue;
     [ObservableProperty] private CalendarRace[] calendar = [];
     [ObservableProperty] private bool teamStandings;
     [ObservableProperty] private int historyTab;
@@ -90,12 +104,13 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         this.openF1 = openF1;
         this.jolpica = jolpica;
         this.storage = storage;
+        savedReviews = new SavedReviews(storage);
         Live = live;
         preferences = storage.LoadPreferences<Preferences>();
         preferences.Drivers = new HashSet<string>(preferences.Drivers ?? [], StringComparer.OrdinalIgnoreCase);
         preferences.Teams = new HashSet<string>(preferences.Teams ?? [], StringComparer.OrdinalIgnoreCase);
         sidebarWidth = double.IsFinite(preferences.SidebarWidth) ? Math.Clamp(preferences.SidebarWidth, 250, 560) : 350;
-        workspace = Math.Clamp(preferences.Workspace, 0, LiveWorkspace);
+        workspace = Math.Clamp(preferences.Workspace, 0, SavedWorkspace);
         showControl = preferences.ShowControl;
         minimizeToTray = preferences.MinimizeToTray;
         data = DemoSession.Create();
@@ -104,16 +119,22 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     }
 
     public const int LiveWorkspace = 6;
+    public const int SavedWorkspace = 7;
     public LiveWorkspaceViewModel Live { get; }
-    public bool IsArchiveWorkspace => Workspace != LiveWorkspace;
-    public bool IsLiveWorkspace => !IsArchiveWorkspace;
+    public bool IsArchiveWorkspace => Workspace < LiveWorkspace;
+    public bool IsLiveWorkspace => Workspace == LiveWorkspace;
+    public bool IsSavedWorkspace => Workspace == SavedWorkspace;
+    public bool CanOpenSaved => IsIdle && SelectedSavedSession is not null;
+    public bool HasBookmark => SelectedBookmark is not null;
+    public string SavedUsage => $"{SavedSessions.Length} of {LocalStorage.SavedSessionLimit} copies · {SavedSessions.Sum(row => row.Bytes) / 1048576d:0.0} of {LocalStorage.SavedStorageBudget / 1048576} MB";
+    public string NavigationDriver => (SelectedRow?.Driver ?? data.Drivers.FirstOrDefault())?.NameAcronym ?? "Driver";
 
     public SessionData Data => data;
     public Driver[] Drivers => data.Drivers;
     public string CircuitName => data.Session.CircuitShortName ?? "Unknown circuit";
     public string SessionLabel => data.IsSample ? "Fictional 12-lap race" :
         $"{data.Session.SessionName}  ·  {data.Session.DateStart:dd MMM yyyy} UTC";
-    public string Source => data.Source;
+    public string Source => !offlineCopy ? data.Source : data.IsSample ? "SAVED COPY · SIMULATED" : "OPENF1 · SAVED OFFLINE";
     public double Duration => replay.Duration;
     public DateTimeOffset CurrentTime => data.Session.DateStart.AddSeconds(Cursor);
     public string Clock => $"{TimeSpan.FromSeconds(Cursor):hh\\:mm\\:ss} / {TimeSpan.FromSeconds(Duration):hh\\:mm\\:ss}";
@@ -146,7 +167,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(IsArchiveWorkspace));
         OnPropertyChanged(nameof(IsLiveWorkspace));
-        if (value == LiveWorkspace)
+        OnPropertyChanged(nameof(IsSavedWorkspace));
+        if (!IsArchiveWorkspace)
             IsPlaying = false;
     }
 
@@ -156,9 +178,18 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(IsIdle));
         OnPropertyChanged(nameof(CanOpenArchive));
+        OnPropertyChanged(nameof(CanOpenSaved));
     }
+    partial void OnSavedSessionsChanged(LocalStorage.SavedSessionInfo[] value) => OnPropertyChanged(nameof(SavedUsage));
+    partial void OnSelectedSavedSessionChanged(LocalStorage.SavedSessionInfo? value) => OnPropertyChanged(nameof(CanOpenSaved));
+    partial void OnSelectedBookmarkChanged(ReviewBookmark? value) => OnPropertyChanged(nameof(HasBookmark));
     partial void OnSelectedSessionChanged(SessionInfo? value) => OnPropertyChanged(nameof(CanOpenArchive));
-    partial void OnSelectedRowChanged(TimingRow? value) => OnPropertyChanged(nameof(FavouritesLabel));
+    partial void OnSelectedRowChanged(TimingRow? value)
+    {
+        OnPropertyChanged(nameof(FavouritesLabel));
+        if (!replacingFrame)
+            UpdateLapCues();
+    }
     partial void OnComparisonChanged(LapComparison? value) => OnPropertyChanged(nameof(CanAlign));
     partial void OnExcludePitAndOpeningChanged(bool value) => UpdatePace();
     partial void OnDriverAChanged(Driver? value)
@@ -217,10 +248,29 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
             .ThenBy(row => row.Driver.DriverNumber).ToArray();
     }
 
-    private void UseSession(SessionData session)
+    private void UpdateLapCues()
+    {
+        var driver = (SelectedRow?.Driver ?? data.Drivers.FirstOrDefault())?.DriverNumber;
+        if (lapCueDriver == driver)
+            return;
+        lapCueDriver = driver;
+        LapCues = ReplayNavigation.Laps(data, driver);
+        SelectedLapCue = null;
+        OnPropertyChanged(nameof(NavigationDriver));
+    }
+
+    private void UseSession(SessionData session, bool saved = false)
     {
         IsPlaying = false;
+        offlineCopy = saved;
+        offlineTraces = [];
         data = session;
+        lapCueDriver = null;
+        EventCues = ReplayNavigation.Events(data);
+        SelectedEventCue = null;
+        Bookmarks = [];
+        SelectedBookmark = null;
+        BookmarkLabel = "";
         replay = new Replay(session);
         OnPropertyChanged(nameof(Duration));
         SetTraces(null, null);
@@ -244,9 +294,10 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
             session.Stints.Select(stint => stint.LapEnd ?? stint.LapStart).DefaultIfEmpty().Max()));
         PitStops = session.PitStops.OrderBy(item => item.Date).ToArray();
         SelectedRow = null;
+        UpdateLapCues();
         Cursor = session.IsSample ? Math.Min(544, Duration) : Duration;
         UpdateFrame();
-        if (session.IsSample && DriverA is { } a && DriverB is { } b && LapA is { } lapA && LapB is { } lapB)
+        if (session.IsSample && !saved && DriverA is { } a && DriverB is { } b && LapA is { } lapA && LapB is { } lapB)
         {
             SetTraces(DemoSession.Trace(a, lapA), DemoSession.Trace(b, lapB));
         }
@@ -260,8 +311,14 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     {
         var number = SelectedRow?.Driver.DriverNumber;
         var frame = replay.At(CurrentTime, preferences.Drivers, preferences.Teams);
-        Timing = frame.Rows;
-        SelectedRow = frame.Rows.FirstOrDefault(row => row.Driver.DriverNumber == number);
+        replacingFrame = true;
+        try
+        {
+            Timing = frame.Rows;
+            SelectedRow = frame.Rows.FirstOrDefault(row => row.Driver.DriverNumber == number);
+        }
+        finally { replacingFrame = false; }
+        UpdateLapCues();
         CurrentWeather = frame.Weather;
         Messages = frame.Messages;
         OnPropertyChanged(nameof(Clock));
@@ -348,12 +405,135 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     }, token);
 
     [RelayCommand]
+    private Task RefreshSavedAsync(CancellationToken token) => RunAsync("Reading offline copies…", async ct =>
+    {
+        await UpdateSavedListAsync(SelectedSavedSession?.Key, ct);
+        return SavedSessions.Length > 0 ? "Offline library ready" : "Save an open session to replay later.";
+    }, token);
+
+    [RelayCommand]
+    private Task SaveCurrentAsync(CancellationToken token) => RunAsync("Saving an offline copy…", async ct =>
+    {
+        var review = new SavedReview(data, Cursor, TraceA, TraceB, Bookmarks);
+        await savedReviews.SaveAsync(review, ct);
+        await UpdateSavedListAsync(review.Data.Session.SessionKey, ct);
+        return "Offline copy saved with the replay position, bookmarks and loaded traces.";
+    }, token);
+
+    [RelayCommand]
+    private Task OpenSavedAsync(CancellationToken token) => RunAsync("Opening offline copy…", async ct =>
+    {
+        if (SelectedSavedSession is not { } selected)
+            return "Select an offline copy first.";
+        var review = await savedReviews.OpenAsync(selected.Key, ct);
+        ct.ThrowIfCancellationRequested();
+        UseSession(review.Data, saved: true);
+        Bookmarks = review.Bookmarks.OrderBy(mark => mark.Seconds).ToArray();
+        offlineTraces = new[] { review.TraceA, review.TraceB }.OfType<LapTrace>().ToArray();
+        RestoreLapChoices(review.TraceA, review.TraceB);
+        SetTraces(review.TraceA, review.TraceB);
+        Cursor = Math.Min(review.Cursor, Duration);
+        Workspace = 0;
+        return "Offline copy opened.";
+    }, token);
+
+    [RelayCommand]
+    private Task DeleteSavedAsync(int key, CancellationToken token) => RunAsync("Removing offline copy…", async ct =>
+    {
+        var removed = await savedReviews.RemoveAsync(key, ct);
+        await UpdateSavedListAsync(null, ct);
+        return removed ? "Offline copy removed." : "That offline copy was already removed.";
+    }, token);
+
+    private async Task UpdateSavedListAsync(int? key, CancellationToken token)
+    {
+        SavedSessions = await savedReviews.ListAsync(token);
+        SelectedSavedSession = SavedSessions.FirstOrDefault(row => row.Key == key);
+    }
+
+    private void RestoreLapChoices(LapTrace? first, LapTrace? second)
+    {
+        if (first is not null)
+        {
+            DriverA = Drivers.FirstOrDefault(item => item.DriverNumber == first.Driver.DriverNumber);
+            LapA = LapsA.FirstOrDefault(item => item.LapNumber == first.Lap.LapNumber);
+        }
+        if (second is not null)
+        {
+            DriverB = Drivers.FirstOrDefault(item => item.DriverNumber == second.Driver.DriverNumber);
+            LapB = LapsB.FirstOrDefault(item => item.LapNumber == second.Lap.LapNumber);
+        }
+    }
+
+    [RelayCommand]
+    private void AddBookmark()
+    {
+        if (IsBusy || !IsArchiveWorkspace)
+            return;
+        if (Bookmarks.Length >= SavedReviews.BookmarkLimit)
+        {
+            Status = "Bookmark limit reached. Remove a bookmark before adding another.";
+            return;
+        }
+        var label = BookmarkLabel.Trim();
+        if (label.Length > 72 || label.Any(char.IsControl))
+        {
+            Status = "Use a single-line bookmark name up to 72 characters.";
+            return;
+        }
+        var mark = new ReviewBookmark(Cursor, label.Length == 0 ? "Bookmark" : label);
+        Bookmarks = Bookmarks.Append(mark).OrderBy(item => item.Seconds).ToArray();
+        SelectedBookmark = mark;
+        BookmarkLabel = "";
+        Status = "Bookmark added. Save an offline copy to keep it.";
+    }
+
+    [RelayCommand]
+    private void RemoveBookmark()
+    {
+        if (!IsBusy && SelectedBookmark is { } mark)
+        {
+            Bookmarks = Bookmarks.Where(item => !ReferenceEquals(item, mark)).ToArray();
+            SelectedBookmark = null;
+        }
+    }
+
+    [RelayCommand]
+    private void JumpBookmark() => JumpTo(SelectedBookmark?.Seconds);
+
+    [RelayCommand]
+    private void JumpCue(ReplayCue? cue) => JumpTo(cue?.Seconds);
+
+    [RelayCommand]
+    private void JumpLap(string? direction) =>
+        JumpTo(ReplayNavigation.AdjacentLap(LapCues, Cursor, direction == "next"));
+
+    private void JumpTo(double? seconds)
+    {
+        if (IsBusy || !IsArchiveWorkspace || seconds is not { } offset)
+            return;
+        IsPlaying = false;
+        Cursor = Math.Clamp(offset, 0, Duration);
+    }
+
+    [RelayCommand]
     private Task CompareAsync(CancellationToken token) => RunAsync("Loading selected lap traces…", async ct =>
     {
         if (DriverA is not { } a || LapA is not { } lapA)
             return "Choose a driver and a timed lap.";
         var b = DriverB;
         var lapB = LapB;
+        if (offlineCopy && !data.IsSample)
+        {
+            LapTrace? Find(Lap lap) => offlineTraces.FirstOrDefault(trace =>
+                trace.Driver.DriverNumber == lap.DriverNumber && trace.Lap.LapNumber == lap.LapNumber);
+            var first = Find(lapA);
+            var second = lapB is not null ? Find(lapB) : null;
+            if (first is null || lapB is not null && second is null)
+                return "This offline copy does not contain the selected lap traces. Open the source archive to fetch them.";
+            SetTraces(first, second);
+            return "Saved lap traces loaded offline.";
+        }
         if (data.IsSample)
         {
             SetTraces(DemoSession.Trace(a, lapA), b is not null && lapB is not null ? DemoSession.Trace(b, lapB) : null);
@@ -420,6 +600,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         try { Status = await work(linked.Token); }
         catch (OperationCanceledException) when (linked.IsCancellationRequested) { Status = "Request cancelled"; }
         catch (ProviderException error) { Status = error.Message; }
+        catch (ReviewStorageException error) { Status = error.Message; }
         catch (Exception error)
         {
             storage.Log("error", "workbench_operation", error.GetType().Name);

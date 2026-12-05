@@ -11,6 +11,12 @@ public partial class LiveWorkspaceView : UserControl
 {
     public LiveWorkspaceView() => InitializeComponent();
 
+    private async void ExportTimingClick(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is MainWindow workbench)
+            await workbench.ExportLiveTimingAsync();
+    }
+
     private async void AccessTokenClick(object sender, RoutedEventArgs e)
     {
         if (DataContext is not LiveWorkspaceViewModel model)

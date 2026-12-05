@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
@@ -47,10 +48,27 @@ internal static class DesktopSmoke
                 Math.Abs(timeline.Value - model.Cursor) > .01 || Math.Abs(timeline.Maximum - model.Duration) > .01)
                 throw new InvalidOperationException("The playback cursor did not propagate to the timeline.");
             model.Cursor = startCursor;
-            string[] tabs = ["timing", "telemetry", "strategy", "championship", "pace", "results", "live"];
+            model.BookmarkLabel = "Replay review";
+            model.AddBookmarkCommand.Execute(null);
+            await model.SaveCurrentCommand.ExecuteAsync(null);
+            if (model.SelectedSavedSession is not { Key: 0 } || model.Bookmarks.Length != 1)
+                throw new InvalidOperationException("The saved session or bookmark was missing.");
+            model.ShowDemoCommand.Execute(null);
+            await model.OpenSavedCommand.ExecuteAsync(null);
+            if (Math.Abs(model.Cursor - startCursor) > .01 || model.TraceA?.Samples.Length is not > 250 ||
+                model.Bookmarks.SingleOrDefault()?.Label != "Replay review")
+                throw new InvalidOperationException("The offline copy did not restore the cursor, traces and bookmark.");
+            model.SelectedBookmark = model.Bookmarks[0];
+            model.Cursor = 0;
+            model.JumpBookmarkCommand.Execute(null);
+            if (Math.Abs(model.Cursor - startCursor) > .01)
+                throw new InvalidOperationException("The replay bookmark did not seek.");
+            string[] tabs = ["timing", "telemetry", "strategy", "championship", "pace", "results", "live", "saved"];
             for (var i = 0; i < tabs.Length; i++)
             {
                 model.Workspace = i;
+                if (i == WorkbenchViewModel.SavedWorkspace && model.RefreshSavedCommand.ExecutionTask is { } loading)
+                    await loading;
                 await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
                 if (i == WorkbenchViewModel.LiveWorkspace &&
                     (timeline.IsVisible || model.Live.CanStart || model.Live.Timing.Length > 0 || model.Live.Connection != "Disconnected"))
@@ -61,7 +79,7 @@ internal static class DesktopSmoke
                 throw new InvalidOperationException(bindingErrors.ToString());
             using var process = Process.GetCurrentProcess();
             File.WriteAllText(Path.Combine(folder, "desktop-smoke.txt"),
-                FormattableString.Invariant($"Demo, analysis, seven workspaces, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after seven workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
+                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, eight workspaces, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after eight workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
             return 0;
         }
         catch (Exception error)

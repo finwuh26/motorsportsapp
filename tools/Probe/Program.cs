@@ -108,13 +108,26 @@ static async Task ProbePublicApis()
         var gridSession = catalog.Value.Single(item => item.SessionKey == 7787);
         var gridRace = await archive.SessionAsync(gridSession, token);
         Console.WriteLine($"{gridRace.Data.Session.CircuitShortName} grid {gridSession.SessionKey}: {gridRace.Data.StartingGrid.Length} listed slots");
+        var loadedReview = new SavedReview(race, 600, trace.Value, traceB.Value, [new(600, "Singapore review")]);
+        var reviews = new SavedReviews(new LocalStorage(path));
+        var saveWatch = Stopwatch.StartNew();
+        await reviews.SaveAsync(loadedReview, token);
+        var saveMilliseconds = saveWatch.Elapsed.TotalMilliseconds;
+        saveWatch.Restart();
+        var reopened = await new SavedReviews(new LocalStorage(path)).OpenAsync(session.SessionKey, token);
+        var openMilliseconds = saveWatch.Elapsed.TotalMilliseconds;
+        var stored = (await reviews.ListAsync(token)).Single();
+        var reviewMatches = reopened.Cursor == 600 && reopened.TraceA?.Samples.Length == trace.Value.Samples.Length
+            && reopened.TraceB?.Samples.Length == traceB.Value.Samples.Length
+            && reopened.Bookmarks.Single().Label == "Singapore review" && reopened.Data.Intervals.Length == race.Intervals.Length;
+        Console.WriteLine($"Offline copy: {stored.Bytes:N0} bytes compressed, save {saveMilliseconds:0.0} ms, reopen {openMilliseconds:0.0} ms, verified {reviewMatches}");
         var standings = await seasons;
         var races = await calendar;
         Console.WriteLine($"Jolpica 2024: {standings.Value.Length} driver standings, {races.Value.Length} races");
         if (race.Positions.Length == 0 || race.Intervals.Length == 0 || race.PitStops.Length == 0
             || trace.Value.Samples.Length == 0 || trace.Value.Route.Length == 0
             || standings.Value.Length == 0 || races.Value.Length == 0
-            || comparison.Comparison is null || race.Results.Length == 0 || gridRace.Data.StartingGrid.Length == 0)
+            || comparison.Comparison is null || race.Results.Length == 0 || gridRace.Data.StartingGrid.Length == 0 || !reviewMatches)
             Environment.ExitCode = 1;
     }
     finally

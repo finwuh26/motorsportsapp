@@ -22,6 +22,9 @@
         <KeyBinding Key="D5" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="4"/>
         <KeyBinding Key="D6" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="5"/>
         <KeyBinding Key="D7" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="6"/>
+        <KeyBinding Key="D8" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="7"/>
+        <KeyBinding Key="PageUp" Modifiers="Control" Command="{Binding JumpLapCommand}" CommandParameter="previous"/>
+        <KeyBinding Key="PageDown" Modifiers="Control" Command="{Binding JumpLapCommand}" CommandParameter="next"/>
         <KeyBinding Key="Escape" Command="{x:Static local:MainWindow.CancelRequest}"/>
     </Window.InputBindings>
     <Grid>
@@ -49,6 +52,7 @@
                     <Button.ContextMenu>
                         <ContextMenu>
                             <MenuItem Header="Show timing side panel" IsCheckable="True" IsChecked="{Binding ShowControl, Mode=TwoWay}"/>
+                            <MenuItem Header="Save offline copy" Command="{Binding SaveCurrentCommand}" IsEnabled="{Binding IsIdle}"/>
                             <MenuItem Header="Minimize to system tray" IsCheckable="True" IsChecked="{Binding MinimizeToTray, Mode=TwoWay}"/>
                             <Separator/>
                             <MenuItem Header="Keyboard shortcuts and data sources" Click="HelpClick"/>
@@ -97,6 +101,12 @@
             <TextBlock Text="Live sessions" FontSize="32" FontWeight="SemiBold"/>
             <TextBlock Text="{Binding Live.ActiveSession.DisplayName, FallbackValue='Session discovery and timing', TargetNullValue='Session discovery and timing'}"
                        Foreground="{StaticResource Muted}"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Margin="24,16,24,13" Visibility="{Binding IsSavedWorkspace, Converter={StaticResource VisibleWhen}}">
+            <TextBlock Text="LOCAL LIBRARY" Style="{StaticResource Meta}" Foreground="{StaticResource Accent}"/>
+            <TextBlock Text="Saved sessions" FontSize="32" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding SavedUsage}" Foreground="{StaticResource Muted}"/>
         </StackPanel>
 
         <TabControl Grid.Row="2" SelectedIndex="{Binding Workspace, Mode=TwoWay}" Margin="24,0,24,0">
@@ -167,6 +177,40 @@
                                     <TextBlock Text="{Binding WeatherSummary}" Foreground="{StaticResource Cool}" TextWrapping="Wrap" Margin="0,5,0,0"/>
                                 </StackPanel>
                             </Border>
+                            <Expander DockPanel.Dock="Top" Header="Replay navigation" IsExpanded="True"
+                                      Foreground="{StaticResource Text}" Padding="6,0" Margin="12,7,12,4">
+                                <StackPanel Margin="0,6,0,0">
+                                    <DockPanel Margin="0,0,0,4">
+                                        <Button DockPanel.Dock="Right" Content="Jump" Padding="7,2" Margin="4,0,0,0"
+                                                Command="{Binding JumpCueCommand}" CommandParameter="{Binding SelectedEventCue}"
+                                                AutomationProperties.Name="Jump to selected race-control event"/>
+                                        <ComboBox ItemsSource="{Binding EventCues}" SelectedItem="{Binding SelectedEventCue}" DisplayMemberPath="DisplayName"
+                                                  Tag="Race-control events" AutomationProperties.Name="Replay race-control events" />
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,4">
+                                        <Button DockPanel.Dock="Right" Content="Jump" Padding="7,2" Margin="4,0,0,0"
+                                                Command="{Binding JumpCueCommand}" CommandParameter="{Binding SelectedLapCue}"
+                                                AutomationProperties.Name="Jump to selected lap"/>
+                                        <ComboBox ItemsSource="{Binding LapCues}" SelectedItem="{Binding SelectedLapCue}" DisplayMemberPath="DisplayName"
+                                                  Tag="{Binding NavigationDriver, StringFormat={}{0} lap starts}" AutomationProperties.Name="Replay lap starts" />
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,4">
+                                        <Button DockPanel.Dock="Right" Content="Add" Padding="7,2" Margin="4,0,0,0" Command="{Binding AddBookmarkCommand}"
+                                                AutomationProperties.Name="Add replay bookmark"/>
+                                        <TextBox Text="{Binding BookmarkLabel, UpdateSourceTrigger=PropertyChanged}" MaxLength="72" Padding="7,4"
+                                                 Background="{StaticResource Raised}" Foreground="{StaticResource Text}" BorderBrush="{StaticResource Border}"
+                                                 ToolTip="Optional name for the current replay timestamp" AutomationProperties.Name="Bookmark name"/>
+                                    </DockPanel>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="×" Padding="7,2" Margin="4,0,0,0" Command="{Binding RemoveBookmarkCommand}"
+                                                IsEnabled="{Binding HasBookmark}" AutomationProperties.Name="Remove selected replay bookmark"/>
+                                        <Button DockPanel.Dock="Right" Content="Jump" Padding="7,2" Margin="4,0,0,0" Command="{Binding JumpBookmarkCommand}"
+                                                IsEnabled="{Binding HasBookmark}" AutomationProperties.Name="Jump to selected bookmark"/>
+                                        <ComboBox ItemsSource="{Binding Bookmarks}" SelectedItem="{Binding SelectedBookmark}" DisplayMemberPath="DisplayName"
+                                                  Tag="Replay bookmarks" AutomationProperties.Name="Replay bookmarks"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Expander>
                             <TextBlock DockPanel.Dock="Top" Text="Race control" Style="{StaticResource Caption}" Margin="12,10,12,7"/>
                             <ListBox ItemsSource="{Binding Messages}" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Text}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Race control messages">
@@ -405,6 +449,31 @@
             </TabItem>
             <TabItem Header="_Live">
                 <local:LiveWorkspaceView DataContext="{Binding Live}"/>
+            </TabItem>
+            <TabItem Header="Sa_ved">
+                <DockPanel Margin="0,12,0,12">
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Style="{StaticResource Meta}"
+                               TextWrapping="Wrap" Margin="0,9,0,0" AutomationProperties.LiveSetting="Polite"/>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="Save current session" Style="{StaticResource Primary}" Command="{Binding SaveCurrentCommand}" IsEnabled="{Binding IsIdle}"
+                                ToolTip="Update the offline copy with the current cursor, bookmarks and loaded traces"/>
+                        <Button Content="Open offline" Command="{Binding OpenSavedCommand}" IsEnabled="{Binding CanOpenSaved}" Margin="7,0,0,0"/>
+                        <Button Content="Refresh" Command="{Binding RefreshSavedCommand}" IsEnabled="{Binding IsIdle}" Margin="7,0,0,0"/>
+                        <Button Content="Remove copy…" Click="DeleteSavedClick" IsEnabled="{Binding CanOpenSaved}" Margin="7,0,0,0"/>
+                    </StackPanel>
+                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                        <DataGrid ItemsSource="{Binding SavedSessions}" SelectedItem="{Binding SelectedSavedSession, Mode=TwoWay}"
+                                  AutomationProperties.Name="Saved sessions library">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="SESSION" Binding="{Binding Title}" Width="3*"/>
+                                <DataGridTextColumn Header="SOURCE" Binding="{Binding Source}" Width="1.5*"/>
+                                <DataGridTextColumn Header="SESSION DATE" Binding="{Binding SessionDate, StringFormat={}{0:dd MMM yyyy}}" Width="135"/>
+                                <DataGridTextColumn Header="SAVED (UTC)" Binding="{Binding SavedAt.UtcDateTime, StringFormat={}{0:dd MMM yyyy HH:mm}}" Width="173"/>
+                                <DataGridTextColumn Header="SIZE" Binding="{Binding Size}" Width="85"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </DockPanel>
             </TabItem>
         </TabControl>
 

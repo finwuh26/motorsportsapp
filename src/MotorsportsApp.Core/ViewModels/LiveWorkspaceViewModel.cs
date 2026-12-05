@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MotorsportsApp.Models.Domain;
+using MotorsportsApp.Services.Analysis;
 using MotorsportsApp.Services.ApiClients;
 
 namespace MotorsportsApp.Core.ViewModels;
@@ -9,6 +10,8 @@ public sealed partial class LiveWorkspaceViewModel(OpenF1Live provider) : Observ
 {
     private string? token;
     private CancellationTokenSource? pending;
+    private DateTimeOffset? latestTimingAt;
+    private DateTimeOffset? lastResponseAt;
 
     [ObservableProperty] private SessionInfo[] sessions = [];
     [ObservableProperty] private SessionInfo? selectedSession;
@@ -26,6 +29,11 @@ public sealed partial class LiveWorkspaceViewModel(OpenF1Live provider) : Observ
     public bool CanStart => IsIdle && token is not null && SelectedSession is not null;
     public bool CanRefresh => IsIdle && token is not null;
     public bool CanDisconnect => IsBusy || token is not null;
+    public bool CanExport => latestTimingAt.HasValue && ActiveSession is not null && Timing.Length > 0;
+
+    public LiveTimingSnapshot? CaptureTiming() => CanExport && latestTimingAt is { } timingAt && ActiveSession is { } session
+        ? new LiveTimingSnapshot(session.SessionKey, DateTimeOffset.UtcNow, timingAt, lastResponseAt, Connection, Timing)
+        : null;
 
     partial void OnSelectedSessionChanged(SessionInfo? value) => OnPropertyChanged(nameof(CanStart));
     partial void OnIsBusyChanged(bool value) => RefreshAvailability();
@@ -81,7 +89,10 @@ public sealed partial class LiveWorkspaceViewModel(OpenF1Live provider) : Observ
             await foreach (var update in provider.FollowAsync(session, access, cancellation))
             {
                 cancellation.ThrowIfCancellationRequested();
+                latestTimingAt = update.LastTimingAt;
+                lastResponseAt = update.LastResponseAt;
                 Timing = update.Frame.Rows;
+                OnPropertyChanged(nameof(CanExport));
                 Messages = update.Frame.Messages;
                 Weather = FormatWeather(update.Frame.Weather);
                 Freshness = update.LastTimingAt is { } time ? $"Latest timing {time.UtcDateTime:HH:mm:ss} UTC"
@@ -155,7 +166,10 @@ public sealed partial class LiveWorkspaceViewModel(OpenF1Live provider) : Observ
 
     private void ClearFrame()
     {
+        latestTimingAt = null;
+        lastResponseAt = null;
         Timing = [];
+        OnPropertyChanged(nameof(CanExport));
         Messages = [];
         Weather = "Waiting for weather";
         Freshness = "No timing received";

@@ -35,8 +35,8 @@ public sealed class ProviderTransport(HttpClient client, LocalStorage storage, T
             storage.Log("warning", "cache_read", error.GetType().Name);
         }
 
-        if (cached is not null && TryReadCache(cached, parse, out var current)
-            && clock.GetUtcNow() - cached.StoredAt < freshness)
+        if (cached is not null && clock.GetUtcNow() - cached.StoredAt < freshness
+            && TryReadCache(cached, parse, out var current))
             return new(current, IsCached: true);
 
         try

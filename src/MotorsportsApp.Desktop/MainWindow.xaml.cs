@@ -48,6 +48,7 @@ public partial class MainWindow : Window
         SizeChanged += (_, _) => ResizeSidebar();
         StateChanged += WindowStateChanged;
         Closed += WindowClosed;
+        Loaded += (_, _) => RefreshSavedWhenVisible();
         ResizeSidebar();
     }
 
@@ -70,11 +71,30 @@ public partial class MainWindow : Window
             case nameof(WorkbenchViewModel.ShowControl):
                 ResizeSidebar();
                 break;
+            case nameof(WorkbenchViewModel.IsSavedWorkspace):
+                RefreshSavedWhenVisible();
+                break;
             case nameof(WorkbenchViewModel.Status):
                 if (UIElementAutomationPeer.FromElement(StatusLine) is { } peer)
                     peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
                 break;
         }
+    }
+
+    private void RefreshSavedWhenVisible()
+    {
+        if (viewModel.IsSavedWorkspace && viewModel.IsIdle)
+            viewModel.RefreshSavedCommand.Execute(null);
+    }
+
+    private async void DeleteSavedClick(object sender, RoutedEventArgs e)
+    {
+        if (viewModel.SelectedSavedSession is not { } selected)
+            return;
+        var answer = MessageBox.Show(this, $"Remove the saved copy of {selected.Title}?",
+            WorkbenchBrand.Name, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        if (answer == MessageBoxResult.Yes)
+            await viewModel.DeleteSavedCommand.ExecuteAsync(selected.Key);
     }
 
     private void PlaybackTick(object? sender, EventArgs e)
@@ -158,6 +178,10 @@ public partial class MainWindow : Window
         viewModel.CompareCommand.Cancel();
         viewModel.LoadStandingsCommand.Cancel();
         viewModel.LoadCalendarCommand.Cancel();
+        viewModel.RefreshSavedCommand.Cancel();
+        viewModel.SaveCurrentCommand.Cancel();
+        viewModel.OpenSavedCommand.Cancel();
+        viewModel.DeleteSavedCommand.Cancel();
     }
 
     private void OptionsClick(object sender, RoutedEventArgs e) => OpenMenu((Button)sender);
@@ -177,7 +201,7 @@ public partial class MainWindow : Window
         stack.Children.Add(new TextBlock { Text = "Workbench controls", FontSize = 22, FontWeight = FontWeights.SemiBold });
         stack.Children.Add(new TextBlock
         {
-            Text = "Ctrl+1–7  Switch workspace\nCtrl+P  Play or pause\nCtrl+D  Open the demo\nEsc  Cancel provider requests or disconnect live\nArrow keys  Inspect a focused chart or timeline",
+            Text = "Ctrl+1–8  Switch workspace\nCtrl+Page Up/Down  Jump laps\nCtrl+P  Play or pause\nCtrl+D  Open the demo\nEsc  Cancel provider requests or disconnect live\nArrow keys  Inspect a focused chart or timeline",
             Margin = new Thickness(0, 12, 0, 10),
             TextWrapping = TextWrapping.Wrap
         });
@@ -257,14 +281,25 @@ public partial class MainWindow : Window
         await SaveExport("session", "json", () => Export.SessionJson(data, now, a, b));
     }
 
-    private async Task SaveExport(string name, string extension, Func<byte[]> getBytes)
+    internal async Task ExportLiveTimingAsync()
+    {
+        if (viewModel.Live.CaptureTiming() is not { } snapshot)
+            return;
+        await SaveExport("live-timing", "csv", () => Export.LiveTimingCsv(snapshot),
+            snapshot.SessionKey.ToString(), message => viewModel.Live.Status = message);
+    }
+
+    private async Task SaveExport(string name, string extension, Func<byte[]> getBytes,
+        string? prefix = null, Action<string>? report = null)
     {
         if (isExporting)
             return;
+        report ??= message => viewModel.Status = message;
+        prefix ??= viewModel.Data.IsSample ? "demo" : viewModel.Data.Session.SessionKey.ToString();
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Filter = $"{extension.ToUpperInvariant()} (*.{extension})|*.{extension}",
-            FileName = $"{(viewModel.Data.IsSample ? "demo" : viewModel.Data.Session.SessionKey.ToString())}-{name}.{extension}",
+            FileName = $"{prefix}-{name}.{extension}",
             DefaultExt = extension, AddExtension = true, OverwritePrompt = true
         };
         if (dialog.ShowDialog(this) != true)
@@ -273,12 +308,12 @@ public partial class MainWindow : Window
         try
         {
             await Task.Run(() => LocalStorage.WriteAtomic(dialog.FileName, getBytes()));
-            viewModel.Status = "Export saved";
+            report("Export saved");
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             storage.Log("warning", "export_write", error.GetType().Name);
-            viewModel.Status = "Could not write the export. Choose a folder you can write to.";
+            report("Could not write the export. Choose a folder you can write to.");
         }
         finally { isExporting = false; }
     }

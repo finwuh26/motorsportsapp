@@ -5,6 +5,9 @@ using MotorsportsApp.Models.Domain;
 
 namespace MotorsportsApp.Services.Analysis;
 
+public sealed record LiveTimingSnapshot(int SessionKey, DateTimeOffset CapturedAt, DateTimeOffset LatestTimingAt,
+    DateTimeOffset? LastResponseAt, string Connection, IReadOnlyList<TimingRow> Rows);
+
 public static class Export
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
@@ -15,13 +18,24 @@ public static class Export
     public static byte[] TimingCsv(SessionData data, DateTimeOffset time, IReadOnlyList<TimingRow> rows)
     {
         var output = new StringBuilder("source,session_key,utc,position,driver_number,driver,team,gap,interval,last_lap,s1,s2,s3,compound,tyre_age\r\n");
-        foreach (var row in rows)
-        {
-            Append(output, data.Source, data.Session.SessionKey, time, row.Position, row.Driver.DriverNumber,
-                row.Driver.NameAcronym, row.Driver.TeamName, row.Gap, row.Interval, row.LastLap?.LapDuration,
-                row.LastLap?.Sector1, row.LastLap?.Sector2, row.LastLap?.Sector3, row.Compound, row.TyreAge);
-        }
+        AppendTimingRows(output, rows, [data.Source, data.Session.SessionKey, time]);
         return Encoding.UTF8.GetBytes(output.ToString());
+    }
+
+    public static byte[] LiveTimingCsv(LiveTimingSnapshot snapshot)
+    {
+        var output = new StringBuilder("source,session_key,captured_utc,latest_timing_utc,last_response_utc,connection,position,driver_number,driver,team,gap,interval,last_lap,s1,s2,s3,compound,tyre_age\r\n");
+        AppendTimingRows(output, snapshot.Rows, ["OPENF1 · LIVE SNAPSHOT", snapshot.SessionKey, snapshot.CapturedAt,
+            snapshot.LatestTimingAt, snapshot.LastResponseAt, snapshot.Connection]);
+        return Encoding.UTF8.GetBytes(output.ToString());
+    }
+
+    private static void AppendTimingRows(StringBuilder output, IReadOnlyList<TimingRow> rows, object?[] prefix)
+    {
+        foreach (var row in rows)
+            Append(output, [..prefix, row.Position, row.Driver.DriverNumber, row.Driver.NameAcronym, row.Driver.TeamName,
+                row.Gap, row.Interval, row.LastLap?.LapDuration, row.LastLap?.Sector1, row.LastLap?.Sector2,
+                row.LastLap?.Sector3, row.Compound, row.TyreAge]);
     }
 
     public static byte[] TelemetryCsv(SessionData data, IEnumerable<LapTrace> traces)
