@@ -6,7 +6,7 @@
 | P0 | Signed update delivery | Set up publisher-controlled signing and an HTTPS distribution channel. Verify the pinned key and staged binary, offer an explicit install action, and validate key rotation and revocation. |
 | P1 | Live qualification and streaming | Exercise the REST client against a paid active session. Evaluate an optional MQTT client if push latency is needed. |
 | P1 | Higher-fidelity positional alignment | Validate matched corner timing against a surveyed track reference and synchronized position samples where legitimate data supports it. Sector-aligned estimates and official session results are available now. |
-| P2 | Race battle analysis | Add driver-pair filters and optional timing context around reported exchanges. The timeline already supports text filters, replay lead-ins and Strategy handoff. |
+| P2 | Race battle analysis | Add optional timing context around reported exchanges, including relative gap before and after the event. The timeline already supports driver and text filters, replay lead-ins and Strategy handoff. |
 | P2 | More flexible workspaces | Add named layout profiles, per-column persistence and role-specific dashboard presets. Retain the existing keyboard access. |
 | P2 | Archive interchange | Consider a validated interchange format for owned session bundles, with clear provenance and respect for provider terms. Local offline storage and bookmarks are available now. |
 

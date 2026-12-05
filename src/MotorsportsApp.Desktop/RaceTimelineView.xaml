@@ -12,7 +12,11 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <TextBlock Text="Event search" VerticalAlignment="Center" Margin="0,0,8,0" Style="{StaticResource Meta}"/>
                     <TextBox Text="{Binding TimelineSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="180"
-                             MaxLength="100" AutomationProperties.Name="Search timeline by driver number or message text"/>
+                             Background="{StaticResource Raised}" Foreground="{StaticResource Text}"
+                             CaretBrush="{StaticResource Accent}" BorderBrush="{StaticResource Border}" Padding="6,4"
+                             VerticalContentAlignment="Center" MaxLength="100" AutomationProperties.Name="Search timeline by driver number or message text"/>
+                    <ComboBox ItemsSource="{Binding TimelineDrivers}" SelectedItem="{Binding TimelineDriver, Mode=TwoWay}"
+                              DisplayMemberPath="Label" Width="107" Margin="8,0,0,0" AutomationProperties.Name="Filter timeline by driver"/>
                     <ComboBox ItemsSource="{Binding TimelineCategories}" SelectedIndex="{Binding TimelineCategory, Mode=TwoWay}"
                               Width="142" Margin="8,0,0,0" AutomationProperties.Name="Filter timeline event category"/>
                 </StackPanel>

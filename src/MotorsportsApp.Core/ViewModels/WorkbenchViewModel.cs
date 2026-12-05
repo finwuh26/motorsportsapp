@@ -30,6 +30,8 @@ public sealed record ClassificationRow(Driver Driver, SessionResult? Result, int
     public string GainLabel => PlacesGained?.ToString("+0;-0;0") ?? "—";
 }
 
+public sealed record TimelineDriverChoice(int? DriverNumber, string Label);
+
 public sealed record PaceRow(int Lap, PacePoint? A, PacePoint? B)
 {
     public double? Delta => A is { } left && B is { } right ? right.Seconds - left.Seconds : null;
@@ -87,6 +89,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     [ObservableProperty] private PitCycle? selectedPitCycle;
     [ObservableProperty] private string timelineSearch = "";
     [ObservableProperty] private int timelineCategory;
+    [ObservableProperty] private TimelineDriverChoice? timelineDriver;
     [ObservableProperty] private RaceEvent[] visibleTimeline = [];
     [ObservableProperty] private RaceEvent? selectedTimelineEvent;
     [ObservableProperty] private ClassificationRow[] classification = [];
@@ -135,6 +138,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     public bool HasTimelineEvent => SelectedTimelineEvent is not null;
     public bool CanReviewTimelinePair => SelectedTimelineEvent is { Driver: not null, OtherDriver: not null };
     public string[] TimelineCategories { get; } = ["All events", "Position exchanges", "Rank changes", "Pit stops", "Race control"];
+    public TimelineDriverChoice[] TimelineDrivers { get; private set; } = [];
     public string TimelineCount => $"{VisibleTimeline.Length} of {timeline.Length} events";
     public bool CanOpenSaved => IsIdle && SelectedSavedSession is not null;
     public bool HasBookmark => SelectedBookmark is not null;
@@ -210,6 +214,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     partial void OnExcludePitAndOpeningChanged(bool value) => UpdatePace();
     partial void OnTimelineSearchChanged(string value) => FilterTimeline();
     partial void OnTimelineCategoryChanged(int value) => FilterTimeline();
+    partial void OnTimelineDriverChanged(TimelineDriverChoice? value) => FilterTimeline();
     partial void OnSelectedTimelineEventChanged(RaceEvent? value)
     {
         OnPropertyChanged(nameof(HasTimelineEvent));
@@ -220,8 +225,10 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     {
         var query = TimelineSearch.Trim();
         var previous = SelectedTimelineEvent;
+        var driver = TimelineDriver?.DriverNumber;
         VisibleTimeline = timeline.Where(item =>
             (TimelineCategory <= 0 || (int)item.Kind + 1 == TimelineCategory) &&
+            (driver is null || item.Driver == driver || item.OtherDriver == driver) &&
             (query.Length == 0 || item.Detail.Contains(query, StringComparison.OrdinalIgnoreCase))).ToArray();
         SelectedTimelineEvent = previous is not null && VisibleTimeline.Contains(previous)
             ? previous : VisibleTimeline.FirstOrDefault();
@@ -315,6 +322,10 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         lapCueDriver = null;
         EventCues = ReplayNavigation.Events(data);
         timeline = RaceTimeline.Build(data);
+        TimelineDrivers = [new(null, "All drivers"), .. session.Drivers.OrderBy(item => item.DriverNumber)
+            .Select(item => new TimelineDriverChoice(item.DriverNumber, item.Label))];
+        OnPropertyChanged(nameof(TimelineDrivers));
+        TimelineDriver = TimelineDrivers[0];
         SelectedTimelineEvent = null;
         FilterTimeline();
         SelectedEventCue = null;

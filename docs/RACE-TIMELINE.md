@@ -1,6 +1,6 @@
 # Race Timeline
 
-Open **Timeline** with **Ctrl+9** after loading an archive, a saved copy or the simulated demo. Choose an event category or search for a car number, driver code or words from a race-control message. The table shows elapsed session time.
+Open **Timeline** with **Ctrl+9** after loading an archive, a saved copy or the simulated demo. Filter by driver or event category, or search for a car number, driver code or words from a race-control message. To see session-wide race control, select **All drivers**. The table shows elapsed session time.
 
 - **Jump to event** moves the playhead to the record. **Playhead −10 s** gives you a lead-in and pauses playback there.
 - **Bookmark event** records the actual event timestamp while keeping the current playhead. Save an offline copy to retain bookmarks.

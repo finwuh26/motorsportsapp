@@ -80,6 +80,10 @@ internal static class DesktopSmoke
             await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
             if (!timeline.IsVisible || model.SelectedTimelineEvent is not { Driver: { } first, OtherDriver: { } second } exchange)
                 throw new InvalidOperationException("Race timeline or its demo exchanges were missing.");
+            model.TimelineDriver = model.TimelineDrivers.Single(item => item.DriverNumber == second);
+            if (!model.VisibleTimeline.Contains(exchange) || model.VisibleTimeline.Any(item => item.Driver != second && item.OtherDriver != second))
+                throw new InvalidOperationException("Timeline driver filtering missed one side of a position exchange.");
+            model.TimelineDriver = model.TimelineDrivers[0];
             model.JumpTimelineCommand.Execute("lead-in");
             if (Math.Abs(model.Cursor - Math.Max(0, exchange.Seconds - 10)) > .01)
                 throw new InvalidOperationException("The race timeline did not seek to the lead-in.");
