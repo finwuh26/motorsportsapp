@@ -100,9 +100,9 @@
         </Grid>
 
         <StackPanel Grid.Row="1" Margin="24,16,24,13" Visibility="{Binding IsLiveWorkspace, Converter={StaticResource VisibleWhen}}">
-            <TextBlock Text="OPENF1 · LIVE" Style="{StaticResource Meta}" Foreground="{StaticResource Accent}"/>
+            <TextBlock Text="RACE WEEKEND" Style="{StaticResource Meta}" Foreground="{StaticResource Accent}"/>
             <TextBlock Text="Live sessions" FontSize="32" FontWeight="SemiBold"/>
-            <TextBlock Text="{Binding Live.ActiveSession.DisplayName, FallbackValue='Session discovery and timing', TargetNullValue='Session discovery and timing'}"
+            <TextBlock Text="Weekend schedule, official timing and OpenF1 data"
                        Foreground="{StaticResource Muted}"/>
         </StackPanel>
 
@@ -453,7 +453,14 @@
                 </Border>
             </TabItem>
             <TabItem Header="_Live">
-                <local:LiveWorkspaceView DataContext="{Binding Live}"/>
+                <TabControl x:Name="LiveModes" Margin="0,10,0,0">
+                    <TabItem Header="Weekend guide">
+                        <local:WeekendGuideView Margin="0,10,0,0"/>
+                    </TabItem>
+                    <TabItem Header="OpenF1 live data">
+                        <local:LiveWorkspaceView DataContext="{Binding Live}"/>
+                    </TabItem>
+                </TabControl>
             </TabItem>
             <TabItem Header="Sa_ved">
                 <DockPanel Margin="0,12,0,12">

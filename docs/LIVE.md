@@ -4,10 +4,18 @@ OpenF1 offers historical data publicly and reserves live data for accounts with 
 
 [OpenF1 plans and limits](https://openf1.org/) · [Account and token guide](https://openf1.org/account) · [Authentication reference](https://openf1.org/auth.html)
 
-## Follow a session
+## Free weekend guide
+
+Open **Live → Weekend guide** and load a season. Jolpica supplies scheduled practice, qualifying, sprint and race start times where published. Workbench shows your computer's local time and UTC. These are schedule entries, so a countdown cannot confirm that a session has started or account for same-day delays.
+
+**Open official live timing** opens Formula 1's website in your browser. Its free leaderboard uses an F1 Unlocked account. **Check for free replay** looks for a matching completed OpenF1 session once the scheduled start has passed. OpenF1's public archive excludes its live window. If multiple completed sessions match, select the session yourself in Timing.
+
+[Formula 1 Live Timing](https://www.formula1.com/en/timing/f1-live) · [Jolpica races endpoint](https://github.com/jolpica/jolpica-f1/blob/main/docs/endpoints/races.md)
+
+## In-app OpenF1 timing
 
 1. Obtain a short-lived access token through your OpenF1 setup. The provider's account guide shows how to exchange your API credentials in a trusted environment.
-2. In Workbench, open **Live**, select **Access token…**, and paste the token. The app searches the live window when you submit it.
+2. In Workbench, open **Live → OpenF1 live data**, select **Access token…**, and paste the token. The app searches the live window when you submit it.
 3. Choose a session and select **Start live**. The session's latest timing, reported positions, intervals, last complete laps, stints, track conditions and race-control notices appear as OpenF1 supplies them.
 4. Select **Disconnect** or press **Esc** in the Live workspace to stop and discard the token. The last received frame is retained and labelled as disconnected. An expired or rejected token needs a fresh one.
 

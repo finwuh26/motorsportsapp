@@ -11,6 +11,29 @@ public sealed class ProviderTests : IDisposable
     private readonly TestClock clock = new(new DateTimeOffset(2026, 5, 1, 0, 0, 0, TimeSpan.Zero));
 
     [Fact]
+    public async Task WeekendScheduleUsesUtcAndKeepsUnannouncedSessionsUntimed()
+    {
+        using var client = new HttpClient(new Handler(request =>
+        {
+            Assert.Equal("https://api.jolpi.ca/ergast/f1/2026/?limit=100", request.RequestUri!.AbsoluteUri);
+            return Json("""
+                {"MRData":{"RaceTable":{"Races":[
+                 {"round":"23","raceName":"Abu Dhabi Grand Prix","date":"2026-12-06","time":"13:00:00Z",
+                  "FirstPractice":{"date":"2026-12-04","time":"09:30:00Z"},
+                  "SprintQualifying":{"date":"2026-12-04"},
+                  "ThirdPractice":{"date":"2026-12-05","time":"10:30:00Z"},
+                  "Qualifying":{"date":"2026-12-05","time":"14:00:00Z"}}]}}}
+                """);
+        }));
+        var archive = new JolpicaArchive(new ProviderTransport(client, new LocalStorage(folder), clock));
+        var race = Assert.Single((await archive.CalendarAsync(2026, default)).Value);
+        Assert.Equal(["Practice 1", "Sprint Qualifying", "Practice 3", "Qualifying", "Race"],
+            race.Sessions.Select(item => item.Name));
+        Assert.Null(race.Sessions[1].Start);
+        Assert.Equal(new DateTimeOffset(2026, 12, 5, 14, 0, 0, TimeSpan.Zero), race.Sessions[3].Start);
+    }
+
+    [Fact]
     public async Task ArchiveUsesV1SnakeCaseAndCompletedOnly()
     {
         var handler = new Handler(request =>

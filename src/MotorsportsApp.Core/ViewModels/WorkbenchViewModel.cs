@@ -199,6 +199,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsIdle));
         OnPropertyChanged(nameof(CanOpenArchive));
         OnPropertyChanged(nameof(CanOpenSaved));
+        UpdateScheduleClock(DateTimeOffset.UtcNow);
     }
     partial void OnSavedSessionsChanged(LocalStorage.SavedSessionInfo[] value) => OnPropertyChanged(nameof(SavedUsage));
     partial void OnSelectedSavedSessionChanged(LocalStorage.SavedSessionInfo? value) => OnPropertyChanged(nameof(CanOpenSaved));
@@ -695,22 +696,24 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     private static string CacheLabel<T>(ProviderResult<T> result) =>
         result.IsStale ? " · older cache" : result.IsCached ? " · cached" : "";
 
-    private async Task RunAsync(string activity, Func<CancellationToken, Task<string>> work, CancellationToken token)
+    private async Task RunAsync(string activity, Func<CancellationToken, Task<string>> work, CancellationToken token,
+        Action<string>? report = null)
     {
         if (IsBusy)
             return;
+        report ??= message => Status = message;
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, token);
         IsBusy = true;
         IsPlaying = false;
-        Status = activity;
-        try { Status = await work(linked.Token); }
-        catch (OperationCanceledException) when (linked.IsCancellationRequested) { Status = "Request cancelled"; }
-        catch (ProviderException error) { Status = error.Message; }
-        catch (ReviewStorageException error) { Status = error.Message; }
+        report(activity);
+        try { report(await work(linked.Token)); }
+        catch (OperationCanceledException) when (linked.IsCancellationRequested) { report("Request cancelled"); }
+        catch (ProviderException error) { report(error.Message); }
+        catch (ReviewStorageException error) { report(error.Message); }
         catch (Exception error)
         {
             storage.Log("error", "workbench_operation", error.GetType().Name);
-            Status = "Operation failed. Check the local diagnostics for the error type.";
+            report("Operation failed. Check the local diagnostics for the error type.");
         }
         finally { IsBusy = false; }
     }

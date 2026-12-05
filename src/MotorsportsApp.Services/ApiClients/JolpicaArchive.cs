@@ -52,9 +52,10 @@ public sealed class JolpicaArchive(ProviderTransport transport)
 
     public Task<ProviderResult<CalendarRace[]>> CalendarAsync(int year, CancellationToken token)
     {
-        Validate(year);
+        if (year < 1950 || year > DateTime.UtcNow.Year + 1)
+            throw new ArgumentOutOfRangeException(nameof(year));
         return transport.ReadAsync(new Uri(FormattableString.Invariant($"https://api.jolpi.ca/ergast/f1/{year}/?limit=100")),
-            TimeSpan.FromHours(8), bytes =>
+            year >= DateTime.UtcNow.Year ? TimeSpan.FromHours(1) : TimeSpan.FromHours(8), bytes =>
             {
                 using var document = JsonDocument.Parse(bytes);
                 var races = Element(Element(Element(document.RootElement, "MRData"), "RaceTable"), "Races");
@@ -65,16 +66,37 @@ public sealed class JolpicaArchive(ProviderTransport transport)
                 {
                     var name = Text(item, "raceName");
                     var circuit = Text(Element(item, "Circuit"), "circuitName");
-                    if (Int(item, "round", out var round) && round is >= 1 and <= 100 && name.Length > 0 &&
-                        DateOnly.TryParseExact(Text(item, "date"), "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                            DateTimeStyles.None, out var date))
+                    if (!Int(item, "round", out var round) || round is < 1 or > 100 || name.Length == 0 ||
+                        ReadSession(item, "Race", year) is not { } race)
+                        continue;
+                    var schedule = new (string Key, string Name)[]
                     {
-                        _ = TimeOnly.TryParse(Text(item, "time").TrimEnd('Z'), CultureInfo.InvariantCulture, out var time);
-                        rows.Add(new(round, name, circuit, new DateTimeOffset(date.ToDateTime(time), TimeSpan.Zero)));
-                    }
+                        ("FirstPractice", "Practice 1"), ("SecondPractice", "Practice 2"),
+                        ("ThirdPractice", "Practice 3"), ("SprintShootout", "Sprint Shootout"),
+                        ("SprintQualifying", "Sprint Qualifying"), ("Sprint", "Sprint"),
+                        ("Qualifying", "Qualifying")
+                    };
+                    var sessions = schedule.Select(entry => ReadSession(Element(item, entry.Key), entry.Name, year))
+                        .OfType<ScheduledSession>().Append(race)
+                        .OrderBy(session => session.Day).ThenBy(session => session.Start is null)
+                        .ThenBy(session => session.Start).ToArray();
+                    rows.Add(new(round, name, circuit,
+                        race.Start ?? new DateTimeOffset(race.Day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero))
+                        { Sessions = sessions });
                 }
                 return rows.OrderBy(row => row.Round).ToArray();
             }, token);
+    }
+
+    private static ScheduledSession? ReadSession(JsonElement row, string name, int year)
+    {
+        if (!DateOnly.TryParseExact(Text(row, "date"), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var day) || day.Year != year)
+            return null;
+        var time = Text(row, "time");
+        var start = TimeOnly.TryParseExact(time, ["HH:mm:ss'Z'", "HH:mm'Z'"], CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var clock) ? new DateTimeOffset(day.ToDateTime(clock), TimeSpan.Zero) : (DateTimeOffset?)null;
+        return new(name, day, start);
     }
 
     private static void Validate(int year)

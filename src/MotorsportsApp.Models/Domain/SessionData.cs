@@ -68,7 +68,17 @@ public record SessionData(SessionInfo Session, Driver[] Drivers, Position[] Posi
 
 public record LapTrace(Driver Driver, Lap Lap, CarSample[] Samples, Location[] Route);
 public record Standing(int Position, string Name, string Team, decimal Points, int Wins);
-public record CalendarRace(int Round, string Name, string Circuit, DateTimeOffset Date);
+public record ScheduledSession(string Name, DateOnly Day, DateTimeOffset? Start)
+{
+    public string LocalStart => Start is { } start ? $"{start.ToLocalTime():ddd dd MMM · HH:mm}" : $"{Day:ddd dd MMM} · Time TBC";
+    public string UtcStart => Start is { } start ? $"{start.UtcDateTime:ddd dd MMM · HH:mm} UTC" : "Time TBC";
+}
+
+public record CalendarRace(int Round, string Name, string Circuit, DateTimeOffset Date)
+{
+    public ScheduledSession[] Sessions { get; init; } = [];
+    public string DisplayName => $"R{Round:00} · {Name}";
+}
 
 public record SessionResult(int DriverNumber, int? Position, int? NumberOfLaps, double? Points,
     string? GapToLeader, bool? Dnf, bool? Dns, bool? Dsq)

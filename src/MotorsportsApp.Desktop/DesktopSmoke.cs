@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -9,6 +10,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MotorsportsApp.Core.ViewModels;
+using MotorsportsApp.Data;
 using MotorsportsApp.Services.Analysis;
 
 namespace MotorsportsApp.Desktop;
@@ -101,6 +103,20 @@ internal static class DesktopSmoke
             if (model.VisibleTimeline is not [{ Kind: RaceEventKind.RaceControl }])
                 throw new InvalidOperationException("Timeline search did not filter race control.");
             model.TimelineSearch = "";
+            const string weekendResponse = """
+                {"MRData":{"RaceTable":{"Races":[
+                 {"round":"23","raceName":"Abu Dhabi Grand Prix","date":"2026-12-06","time":"13:00:00Z",
+                  "FirstPractice":{"date":"2026-12-04","time":"09:30:00Z"},
+                  "SecondPractice":{"date":"2026-12-04","time":"13:00:00Z"},
+                  "ThirdPractice":{"date":"2026-12-05","time":"10:30:00Z"},
+                  "Qualifying":{"date":"2026-12-05","time":"14:00:00Z"}}]}}}
+                """;
+            await new LocalStorage(Path.Combine(folder, "profile")).PutAsync("https://api.jolpi.ca/ergast/f1/2026/?limit=100",
+                Encoding.UTF8.GetBytes(weekendResponse), DateTimeOffset.UtcNow, default);
+            model.WeekendYear = 2026;
+            await model.LoadWeekendsCommand.ExecuteAsync(null);
+            if (model.SelectedWeekend?.Sessions.Length != 5 || model.SelectedWeekend.Sessions[3].Start?.UtcDateTime.Hour != 14)
+                throw new InvalidOperationException("The weekend guide did not load scheduled practices, qualifying and race.");
             string[] tabs = ["timing", "telemetry", "strategy", "championship", "pace", "results", "live", "saved", "timeline"];
             for (var i = 0; i < tabs.Length; i++)
             {
@@ -114,6 +130,13 @@ internal static class DesktopSmoke
                 if (i == WorkbenchViewModel.SavedWorkspace)
                     VerifySavedSelection(window);
                 Capture(window, Path.Combine(folder, tabs[i] + ".png"));
+                if (i == WorkbenchViewModel.LiveWorkspace && window.FindName("LiveModes") is TabControl liveModes)
+                {
+                    liveModes.SelectedIndex = 1;
+                    await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+                    Capture(window, Path.Combine(folder, "openf1-live.png"));
+                    liveModes.SelectedIndex = 0;
+                }
             }
             if (bindingErrors.GetStringBuilder().Length > 0)
                 throw new InvalidOperationException(bindingErrors.ToString());
