@@ -35,6 +35,12 @@ public partial class WeekendGuideView : UserControl
             model.UpdateScheduleClock(DateTimeOffset.UtcNow);
     }
 
+    private async void CalendarExportClick(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is MainWindow workbench)
+            await workbench.ExportWeekendCalendarAsync();
+    }
+
     private void OfficialTimingClick(object sender, RoutedEventArgs e)
     {
         try

@@ -16,6 +16,8 @@ public sealed partial class WorkbenchViewModel
     [ObservableProperty] private string scheduleHint = "Load a weekend schedule to see session start times.";
     [ObservableProperty] private bool canOpenScheduledArchive;
 
+    public bool CanExportWeekend => SelectedWeekend?.Sessions.Any(session => session.Start.HasValue) == true;
+
     public int[] WeekendYears { get; } =
         Enumerable.Range(2023, Math.Max(1, DateTime.UtcNow.Year - 2021)).Reverse().ToArray();
 
@@ -32,6 +34,7 @@ public sealed partial class WorkbenchViewModel
         SelectedScheduledSession = value?.Sessions.FirstOrDefault(item => item.Start >= now)
             ?? value?.Sessions.LastOrDefault();
         UpdateScheduleClock(now);
+        OnPropertyChanged(nameof(CanExportWeekend));
     }
 
     partial void OnSelectedScheduledSessionChanged(ScheduledSession? value) => UpdateScheduleClock(DateTimeOffset.UtcNow);

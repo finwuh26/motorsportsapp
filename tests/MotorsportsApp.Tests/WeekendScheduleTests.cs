@@ -1,3 +1,4 @@
+using System.Text;
 using MotorsportsApp.Models.Domain;
 using MotorsportsApp.Services.Analysis;
 
@@ -17,6 +18,24 @@ public sealed class WeekendScheduleTests
         Assert.Null(WeekendSchedule.Match(planned, [archive, archive with { SessionKey = 52 }]));
         Assert.Null(WeekendSchedule.Match(planned, [archive with { DateStart = start.AddHours(4) }]));
         Assert.Null(WeekendSchedule.Match(planned with { Start = null }, [archive]));
+    }
+
+    [Fact]
+    public void ExportsOnlyTimedSessionsWithUtcAndFoldedEscapedUnicode()
+    {
+        var start = new DateTimeOffset(2026, 12, 6, 17, 0, 0, TimeSpan.FromHours(4));
+        var name = new string('é', 60) + ",;\nRace";
+        var race = new CalendarRace(23, name, "Yas Marina", start)
+        {
+            Sessions = [new("Qualifying", new(2026, 12, 5), null), new("Race", new(2026, 12, 6), start)]
+        };
+        var calendar = Encoding.UTF8.GetString(WeekendCalendar.Create(race, start));
+        Assert.All(calendar.Split("\r\n"), line => Assert.InRange(Encoding.UTF8.GetByteCount(line), 0, 75));
+        var unfolded = calendar.Replace("\r\n ", "");
+        Assert.Contains("DTSTART:20261206T130000Z", unfolded);
+        Assert.Contains("UID:2026-23-race@motorsports-workbench.local", unfolded);
+        Assert.Contains("SUMMARY:" + new string('é', 60) + "\\,\\;\\nRace · Race", unfolded);
+        Assert.DoesNotContain("Qualifying", unfolded);
     }
 
     [Fact]

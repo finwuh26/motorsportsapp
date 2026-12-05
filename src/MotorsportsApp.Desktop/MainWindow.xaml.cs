@@ -320,6 +320,15 @@ public partial class MainWindow : Window
             snapshot.SessionKey.ToString(), message => viewModel.Live.Status = message);
     }
 
+    internal async Task ExportWeekendCalendarAsync()
+    {
+        if (viewModel.SelectedWeekend is not { } weekend || !viewModel.CanExportWeekend)
+            return;
+        var timestamp = DateTimeOffset.UtcNow;
+        await SaveExport("weekend", "ics", () => WeekendCalendar.Create(weekend, timestamp),
+            $"round-{weekend.Round:00}", message => viewModel.WeekendNotice = message);
+    }
+
     internal async Task ExportSimTimingAsync()
     {
         var samples = viewModel.Sim.Samples;

@@ -6,7 +6,7 @@ OpenF1 offers historical data publicly and reserves live data for accounts with 
 
 ## Free weekend guide
 
-Open **Live → Weekend guide** and load a season. Jolpica supplies scheduled practice, qualifying, sprint and race start times where published. Workbench shows your computer's local time and UTC. These are schedule entries, so a countdown cannot confirm that a session has started or account for same-day delays.
+Open **Live → Weekend guide** and load a season. Jolpica supplies scheduled practice, qualifying, sprint and race start times where published. Workbench shows your computer's local time and UTC. Use **Export weekend calendar** to save announced starts in an iCalendar file. These are schedule entries, so a countdown cannot confirm that a session has started or account for same-day delays.
 
 **Open official live timing** opens Formula 1's website in your browser. Its free leaderboard uses an F1 Unlocked account. **Check for free replay** looks for a matching completed OpenF1 session once the scheduled start has passed. OpenF1's public archive excludes its live window. If multiple completed sessions match, select the session yourself in Timing.
 
