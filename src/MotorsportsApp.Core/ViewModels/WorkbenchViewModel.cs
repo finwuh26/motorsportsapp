@@ -132,6 +132,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     public const int SavedWorkspace = 7;
     public const int TimelineWorkspace = 8;
     public LiveWorkspaceViewModel Live { get; }
+    public SimTelemetryViewModel Sim { get; } = new();
     public bool IsArchiveWorkspace => Workspace is not (LiveWorkspace or SavedWorkspace);
     public bool IsLiveWorkspace => Workspace == LiveWorkspace;
     public bool IsSavedWorkspace => Workspace == SavedWorkspace;
@@ -730,6 +731,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         Live.Dispose();
+        Sim.Dispose();
         lifetime.Cancel();
         lifetime.Dispose();
     }

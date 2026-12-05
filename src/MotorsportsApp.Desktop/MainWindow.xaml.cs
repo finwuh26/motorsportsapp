@@ -168,11 +168,18 @@ public partial class MainWindow : Window
     private void CancelClick(object sender, RoutedEventArgs e) => CancelOperations();
     private void CancelOperations()
     {
-        if (viewModel.IsLiveWorkspace && viewModel.Live.CanDisconnect)
+        if (viewModel.IsLiveWorkspace && LiveModes.SelectedIndex == 1 && viewModel.Live.CanDisconnect)
         {
             viewModel.Live.StopCommand.Execute(null);
             return;
         }
+        if (viewModel.IsLiveWorkspace && LiveModes.SelectedIndex == 2 && viewModel.Sim.Listening)
+        {
+            viewModel.Sim.Stop();
+            return;
+        }
+        viewModel.LoadWeekendsCommand.Cancel();
+        viewModel.OpenScheduledArchiveCommand.Cancel();
         viewModel.FindSessionsCommand.Cancel();
         viewModel.OpenArchiveCommand.Cancel();
         viewModel.CompareCommand.Cancel();
@@ -311,6 +318,15 @@ public partial class MainWindow : Window
             return;
         await SaveExport("live-timing", "csv", () => Export.LiveTimingCsv(snapshot),
             snapshot.SessionKey.ToString(), message => viewModel.Live.Status = message);
+    }
+
+    internal async Task ExportSimTimingAsync()
+    {
+        var samples = viewModel.Sim.Samples;
+        if (samples.Length == 0)
+            return;
+        await SaveExport("telemetry", "csv", () => Export.SimTelemetryCsv(samples),
+            "local-gameplay", message => viewModel.Sim.ExportStatus = message);
     }
 
     private async Task SaveExport(string name, string extension, Func<byte[]> getBytes,

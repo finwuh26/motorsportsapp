@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using MotorsportsApp.Models.Domain;
+using MotorsportsApp.Services.ApiClients;
 
 namespace MotorsportsApp.Services.Analysis;
 
@@ -89,6 +90,15 @@ public static class Export
         foreach (var item in events)
             Append(output, data.Source, data.Session.SessionKey, item.At, item.Seconds,
                 item.Category, item.Driver, item.OtherDriver, item.Detail);
+        return Encoding.UTF8.GetBytes(output.ToString());
+    }
+
+    public static byte[] SimTelemetryCsv(IReadOnlyList<SimTelemetryFrame> samples)
+    {
+        var output = new StringBuilder("source,udp_format,session_uid,frame,received_utc,game_seconds,speed_kmh,throttle_pct,brake_pct,gear,rpm\r\n");
+        foreach (var item in samples)
+            Append(output, "LOCAL GAMEPLAY · UDP", item.Format, item.Session, item.Frame, item.ReceivedAt,
+                item.SessionSeconds, item.Speed, item.Throttle * 100, item.Brake * 100, item.Gear, item.Rpm);
         return Encoding.UTF8.GetBytes(output.ToString());
     }
 

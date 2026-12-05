@@ -1,4 +1,8 @@
 using System;
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -135,14 +139,21 @@ internal static class DesktopSmoke
                     liveModes.SelectedIndex = 1;
                     await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
                     Capture(window, Path.Combine(folder, "openf1-live.png"));
+                    liveModes.SelectedIndex = 2;
+                    await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+                    await VerifySimLoopback(model);
+                    Capture(window, Path.Combine(folder, "sim-telemetry.png"));
                     liveModes.SelectedIndex = 0;
+                    await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+                    if (model.Sim.Listening)
+                        throw new InvalidOperationException("The sim listener remained active after leaving its tab.");
                 }
             }
             if (bindingErrors.GetStringBuilder().Length > 0)
                 throw new InvalidOperationException(bindingErrors.ToString());
             using var process = Process.GetCurrentProcess();
             File.WriteAllText(Path.Combine(folder, "desktop-smoke.txt"),
-                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, pit cycle review, race timeline, nine workspaces, selection contrast, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after nine workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
+                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, pit cycle review, race timeline, nine workspaces, weekend schedule, sim loopback, selection contrast, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after nine workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
             return 0;
         }
         catch (Exception error)
@@ -151,6 +162,34 @@ internal static class DesktopSmoke
             return 1;
         }
         finally { PresentationTraceSources.DataBindingSource.Listeners.Remove(listener); }
+    }
+
+    private static async Task VerifySimLoopback(WorkbenchViewModel model)
+    {
+        int port;
+        using (var reserved = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
+            port = ((IPEndPoint)reserved.Client.LocalEndPoint!).Port;
+        model.Sim.PortText = port.ToString(CultureInfo.InvariantCulture);
+        model.Sim.StartCommand.Execute(null);
+        if (!model.Sim.Listening)
+            throw new InvalidOperationException("The sim listener could not bind loopback.");
+        using var sender = new UdpClient(AddressFamily.InterNetwork);
+        var payload = new byte[1352];
+        BinaryPrimitives.WriteUInt16LittleEndian(payload, 2025);
+        payload[5] = 1;
+        payload[6] = 6;
+        BinaryPrimitives.WriteUInt64LittleEndian(payload.AsSpan(7), 42);
+        BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(29), 248);
+        BinaryPrimitives.WriteSingleLittleEndian(payload.AsSpan(31), .625f);
+        payload[44] = 6;
+        await sender.SendAsync(payload, payload.Length, new IPEndPoint(IPAddress.Loopback, port));
+        for (var attempt = 0; attempt < 50 && model.Sim.Frame is null; attempt++)
+        {
+            await Task.Delay(20);
+            model.Sim.Refresh(DateTimeOffset.UtcNow);
+        }
+        if (model.Sim.Frame is not { Speed: 248, Gear: 6 } || model.Sim.Samples.Length != 1)
+            throw new InvalidOperationException("The sim view did not receive its loopback fixture.");
     }
 
     private static void VerifySavedSelection(MainWindow window)
