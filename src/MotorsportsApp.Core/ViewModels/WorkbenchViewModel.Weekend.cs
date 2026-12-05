@@ -78,10 +78,12 @@ public sealed partial class WorkbenchViewModel
     {
         if (SelectedScheduledSession is not { Start: { } start } scheduled || start > DateTimeOffset.UtcNow)
             return "Choose a session whose scheduled start has passed.";
-        var catalog = await openF1.SessionsAsync(start.Year, ct);
+        var catalog = await openF1.SessionsAsync(start.Year, ct, refresh: true);
         var match = WeekendSchedule.Match(scheduled, catalog.Value);
         if (match is null)
-            return "No unique completed archive is available yet. Check again later or browse completed sessions in Timing.";
+            return catalog.IsStale
+                ? "The archive could not be refreshed. Check your connection and try again."
+                : "No unique completed archive is available yet. Check again later or browse completed sessions in Timing.";
         var result = await openF1.SessionAsync(match, ct);
         ct.ThrowIfCancellationRequested();
         ArchiveYear = start.Year;

@@ -17,12 +17,12 @@ public sealed class OpenF1Archive(ProviderTransport transport, TimeProvider? clo
         Converters = { new IntervalValueConverter() }
     };
 
-    public async Task<ProviderResult<SessionInfo[]>> SessionsAsync(int year, CancellationToken token)
+    public async Task<ProviderResult<SessionInfo[]>> SessionsAsync(int year, CancellationToken token, bool refresh = false)
     {
         if (year < 2023 || year > clock.GetUtcNow().Year)
             throw new ArgumentOutOfRangeException(nameof(year));
         var latestAllowed = clock.GetUtcNow().AddMinutes(-30);
-        var catalog = await Fetch("sessions", FormattableString.Invariant($"year={year}"), TimeSpan.FromHours(4),
+        var catalog = await Fetch("sessions", FormattableString.Invariant($"year={year}"), refresh ? TimeSpan.Zero : TimeSpan.FromHours(4),
             (SessionInfo item) => item.SessionKey > 0 && item.Year == year && !item.IsCancelled
                 && item.DateStart.Year >= 2023 && item.DateEnd <= latestAllowed && item.DateEnd > item.DateStart
                 && item.DateEnd - item.DateStart <= TimeSpan.FromHours(8) && IsText(item.SessionName, 100)
