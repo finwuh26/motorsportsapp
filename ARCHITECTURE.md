@@ -23,3 +23,5 @@ The Windows x64 artifact is built from the pinned SDK and checked-in lock files.
 The stable update protocol starts with [the manifest verifier](docs/UPDATES.md). A signing key, delivery location and installer consent flow are release tasks.
 
 Live session discovery and polling run on a separate view model and bounded timing state. The HTTP transport shares OpenF1 pacing between archival and live requests, and live responses bypass the cache. [Read the live flow](docs/LIVE.md).
+
+Saved reviews use a separate SQLite table and explicit capacity limits. The versioned local payload preserves the cursor, notes and loaded traces. Replay cues are computed from recorded lap starts and race-control messages when the session or selected driver changes. [Offline review behavior](docs/SAVED-SESSIONS.md)

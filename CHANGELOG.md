@@ -2,7 +2,15 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Changes are recorded here before release.
 
-## 0.4.0 (unreleased)
+## 0.5.0 (unreleased)
+
+- Added a Saved workspace with offline OpenF1 sessions, replay position, loaded traces and bookmarks. Explicit saves survive API cache eviction.
+- Added lap-start and race-control jumps, lap stepping shortcuts and named replay bookmarks.
+- Added live timing CSV export with source, capture time, provider timing and response timestamps, and connection status.
+- Added weekly dependency and public provider checks and regression coverage for persistence and replay navigation.
+- Avoided decoding expired cache entries before network refresh and compacting the SQLite cache on read operations.
+
+## 0.4.0
 
 - Added a Live workspace with authenticated session discovery, timing, intervals, last completed lap splits, stints, weather, and race control.
 - Added distinct waiting, receiving, stale, reconnecting and disconnected states. Live polling uses the existing OpenF1 rate gate and bypasses the archive cache.

@@ -4,8 +4,9 @@ A native Windows workbench for following and reviewing Formula 1 sessions. Repla
 
 | Workspace | What you can do |
 | --- | --- |
-| Live | Discover current sessions and follow OpenF1 timing with your own live-access token. |
-| Timing | Scrub and replay recorded positions, gaps and intervals. Inspect lap and sector splits, tyre age, weather and race control. Flag favourite drivers and teams. |
+| Live | Discover current sessions, follow OpenF1 timing with your own token, and export clearly timestamped live snapshots. |
+| Saved | Keep sessions, bookmarks, the replay cursor and loaded traces for offline reviews. |
+| Timing | Scrub recorded positions, gaps and intervals, jump to lap starts and events, and bookmark replay moments. Inspect lap and sector splits, tyre age, weather and race control. Flag favourite drivers and teams. |
 | Telemetry | Compare car channels by elapsed time or estimated lap progress. Inspect a sector-aligned time delta, linked GPS trace and available mini-sector status. |
 | Strategy | Compare full-session tyre stints and pit windows. Review pit-lane and stationary times where recorded. |
 | Championship | Browse historical driver and constructor standings and season calendars from Jolpica-F1. |
@@ -31,7 +32,8 @@ An OpenF1 archive fetch can take several seconds. Previously fetched feeds can b
 
 | Shortcut | Action |
 | --- | --- |
-| Ctrl+1 through Ctrl+7 | Switch workspace |
+| Ctrl+1 through Ctrl+8 | Switch workspace |
+| Ctrl+Page Up / Ctrl+Page Down | Seek to the previous or next lap start |
 | Ctrl+P | Play or pause |
 | Ctrl+D | Return to the offline demonstration |
 | Esc | Cancel a provider request or disconnect in Live |
@@ -41,9 +43,13 @@ An OpenF1 archive fetch can take several seconds. Previously fetched feeds can b
 
 Open **Live**, add an OpenF1 access token, choose a discovered session and select **Start live**. Live access requires a provider account with live permissions. Read the [live setup and polling guide](docs/LIVE.md).
 
+## Offline reviews
+
+Save an open session from **Saved** to keep its replay position, bookmarks and loaded traces. Open it later without a provider request. [Offline library guide](docs/SAVED-SESSIONS.md)
+
 ## Project status
 
-Live timing, historical review and the offline demo are available in this preview. Higher-fidelity positioning and signed automatic delivery are on the [public roadmap](FEATURES.md). [Data coverage and terms](docs/DATA-SOURCES.md), [branding](docs/BRANDING.md), [lap analysis methodology](docs/LAP-ANALYSIS.md), [architecture](ARCHITECTURE.md), [verification](docs/VERIFICATION.md) and the [changelog](CHANGELOG.md) describe the implementation in detail.
+Live timing, historical review and the offline demo are available in this preview. Higher-fidelity positioning and signed automatic delivery are on the [public roadmap](FEATURES.md). [Data coverage and terms](docs/DATA-SOURCES.md), [branding](docs/BRANDING.md), [lap analysis methodology](docs/LAP-ANALYSIS.md), [architecture](ARCHITECTURE.md), [verification](docs/VERIFICATION.md), [maintenance](docs/MAINTENANCE.md) and the [changelog](CHANGELOG.md) describe the implementation in detail.
 
 [Build locally](BUILD.md) · [Develop](DEVELOPMENT.md) · [Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md)
 

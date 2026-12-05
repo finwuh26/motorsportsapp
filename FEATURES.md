@@ -7,6 +7,6 @@
 | P1 | Live qualification and streaming | Exercise the REST client against a paid active session. Evaluate an optional MQTT client if push latency is needed. |
 | P1 | Higher-fidelity positional alignment | Validate matched corner timing against a surveyed track reference and synchronized position samples where legitimate data supports it. Sector-aligned estimates and official session results are available now. |
 | P2 | More flexible workspaces | Add named layout profiles, per-column persistence and role-specific dashboard presets. Retain the existing keyboard access. |
-| P2 | Offline archive management | Add a saved-sessions list and deliberate offline selection and clearing controls. Respect data terms for any import and sharing feature. |
+| P2 | Archive interchange | Consider a validated interchange format for owned session bundles, with clear provenance and respect for provider terms. Local offline storage and bookmarks are available now. |
 
-The current workbench supports OpenF1 live session discovery and polling, archive replay, a simulated demo, two-driver lap comparisons, GPS lap traces, sector-aligned estimated deltas, filtered pace, starting grids and classification, stints and pit timing, season context, favourites, CSV and JSON, cache and Windows packaging.
+The current workbench supports OpenF1 live session discovery and polling, archive replay, a simulated demo, two-driver lap comparisons, GPS lap traces, sector-aligned estimated deltas, filtered pace, starting grids and classification, stints and pit timing, season context, favourites, CSV and JSON, cache, offline saves, replay bookmarks, live timing exports, and Windows packaging.
