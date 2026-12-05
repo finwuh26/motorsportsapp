@@ -89,6 +89,7 @@
                             <MenuItem Header="Selected telemetry (.csv)" Click="TelemetryExportClick"/>
                             <MenuItem Header="Aligned lap delta (.csv)" Click="DeltaExportClick"/>
                             <MenuItem Header="Filtered lap pace (.csv)" Click="PaceExportClick"/>
+                            <MenuItem Header="Paired pit cycles (.csv)" Click="PitCycleExportClick"/>
                             <MenuItem Header="Session and traces (.json)" Click="JsonExportClick"/>
                         </ContextMenu>
                     </Button.ContextMenu>
@@ -293,6 +294,7 @@
             </TabItem>
             <TabItem Header="_Strategy">
                 <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="12"/><RowDefinition Height="224"/></Grid.RowDefinitions>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
                         <DockPanel>
@@ -335,6 +337,7 @@
                             </DataGrid>
                         </DockPanel>
                     </Border>
+                    <local:PitCycleView Grid.Row="2" Grid.ColumnSpan="3"/>
                 </Grid>
             </TabItem>
             <TabItem Header="_Championship">

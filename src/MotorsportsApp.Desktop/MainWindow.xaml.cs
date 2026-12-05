@@ -272,6 +272,18 @@ public partial class MainWindow : Window
         await SaveExport("lap-pace", "csv", () => Export.PaceCsv(data, series));
     }
 
+    private async void PitCycleExportClick(object sender, RoutedEventArgs e)
+    {
+        var data = viewModel.Data;
+        var cycles = viewModel.PitCycles;
+        if (cycles.Length == 0)
+        {
+            viewModel.Status = "Choose two race drivers with nearby recorded stops to export pit cycles.";
+            return;
+        }
+        await SaveExport("pit-cycles", "csv", () => Export.PitCyclesCsv(data, cycles));
+    }
+
     private async void JsonExportClick(object sender, RoutedEventArgs e)
     {
         var data = viewModel.Data;

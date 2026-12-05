@@ -2,7 +2,13 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Changes are recorded here before release.
 
-## 0.5.1 (unreleased)
+## 0.6.0 (unreleased)
+
+- Added Pit Cycle Review in Strategy to compare two drivers’ reported gaps before and after nearby stops.
+- Added direct replay jumps, race-control context and paired pit cycle CSV exports.
+- Added regression coverage for sparse timing, lapped cars, ambiguous stops and replay navigation.
+
+## 0.5.1 (preview)
 
 - Fixed low-contrast text on selected table rows when focus moves to another control.
 - Added a Windows smoke check for selected row text contrast.

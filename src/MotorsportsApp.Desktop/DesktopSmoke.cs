@@ -64,6 +64,16 @@ internal static class DesktopSmoke
             model.JumpBookmarkCommand.Execute(null);
             if (Math.Abs(model.Cursor - startCursor) > .01)
                 throw new InvalidOperationException("The replay bookmark did not seek.");
+            if (model.SelectedPitCycle is not { Change: not null } cycle)
+                throw new InvalidOperationException("The demo did not populate a comparable pit cycle.");
+            model.Workspace = 2;
+            model.JumpPitCycleCommand.Execute("before");
+            if ((model.CurrentTime - cycle.Before).Duration() > TimeSpan.FromMilliseconds(1))
+                throw new InvalidOperationException("The pit cycle did not seek to its earlier timing sample.");
+            model.JumpPitCycleCommand.Execute("after");
+            if ((model.CurrentTime - cycle.After).Duration() > TimeSpan.FromMilliseconds(1))
+                throw new InvalidOperationException("The pit cycle did not seek to its later timing sample.");
+            model.Cursor = startCursor;
             string[] tabs = ["timing", "telemetry", "strategy", "championship", "pace", "results", "live", "saved"];
             for (var i = 0; i < tabs.Length; i++)
             {
@@ -82,7 +92,7 @@ internal static class DesktopSmoke
                 throw new InvalidOperationException(bindingErrors.ToString());
             using var process = Process.GetCurrentProcess();
             File.WriteAllText(Path.Combine(folder, "desktop-smoke.txt"),
-                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, eight workspaces, selection contrast, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after eight workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
+                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, pit cycle review, eight workspaces, selection contrast, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after eight workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
             return 0;
         }
         catch (Exception error)

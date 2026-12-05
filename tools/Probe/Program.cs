@@ -97,6 +97,10 @@ static async Task ProbePublicApis()
         var trace = await archive.TraceAsync(race.Session, driver, lap, includeRoute: true, token);
         Console.WriteLine($"OpenF1 car 55 lap 12: {trace.Value.Samples.Length} car samples and {trace.Value.Route.Length} location points");
         var contender = race.Drivers.Single(item => item.DriverNumber == 4);
+        var pitCycles = PitCycleReview.Compare(race, driver, contender);
+        Console.WriteLine($"Singapore pit cycles, cars 55/4: {pitCycles.Length} matched, {pitCycles.Count(cycle => cycle.Change.HasValue)} with measured gap change");
+        foreach (var cycle in pitCycles)
+            Console.WriteLine($"  Stop laps {cycle.A.LapNumber}/{cycle.B.LapNumber}, gap B − A {cycle.GapBefore:+0.0;-0.0;0.0}s to {cycle.GapAfter:+0.0;-0.0;0.0}s, {cycle.Messages.Length} messages");
         var contenderLap = race.Laps.Single(item => item.DriverNumber == 4 && item.LapNumber == 12);
         var traceB = await archive.TraceAsync(race.Session, contender, contenderLap, includeRoute: false, token);
         var comparison = LapComparisonBuilder.Compare(trace.Value, traceB.Value, race);

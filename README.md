@@ -17,7 +17,7 @@ A native Windows workbench for following and reviewing Formula 1 sessions. Repla
 
 ![Aligned telemetry with time delta and linked GPS trace on the simulated Meridian Circuit](docs/screenshots/telemetry.png)
 
-[Timing and race control](docs/screenshots/timing.png) · [Tyre strategy](docs/screenshots/strategy.png) · [Lap pace](docs/screenshots/pace.png) · [Session results](docs/screenshots/results.png) · [Live workspace before connection](docs/screenshots/live.png) · [Saved sessions](docs/screenshots/saved.png)
+[Timing and race control](docs/screenshots/timing.png) · [Tyre strategy and pit cycle review](docs/screenshots/strategy.png) · [Lap pace](docs/screenshots/pace.png) · [Session results](docs/screenshots/results.png) · [Live workspace before connection](docs/screenshots/live.png) · [Saved sessions](docs/screenshots/saved.png)
 
 ## Run on Windows
 
@@ -49,7 +49,7 @@ Save an open session from **Saved** to keep its replay position, bookmarks and l
 
 ## Project status
 
-Live timing, historical review and the offline demo are available in this preview. Higher-fidelity positioning and signed automatic delivery are on the [public roadmap](FEATURES.md). [Data coverage and terms](docs/DATA-SOURCES.md), [branding](docs/BRANDING.md), [lap analysis methodology](docs/LAP-ANALYSIS.md), [architecture](ARCHITECTURE.md), [verification](docs/VERIFICATION.md), [maintenance](docs/MAINTENANCE.md) and the [changelog](CHANGELOG.md) describe the implementation in detail.
+Pit Cycle Review compares reported head-to-head gaps around nearby stops, with replay jumps and race-control context. [Review method](docs/PIT-CYCLES.md). Live timing, historical review and the offline demo are available in this preview. Higher-fidelity positioning and signed automatic delivery are on the [public roadmap](FEATURES.md). [Data coverage and terms](docs/DATA-SOURCES.md), [branding](docs/BRANDING.md), [lap analysis methodology](docs/LAP-ANALYSIS.md), [architecture](ARCHITECTURE.md), [verification](docs/VERIFICATION.md), [maintenance](docs/MAINTENANCE.md) and the [changelog](CHANGELOG.md) describe the implementation in detail.
 
 [Build locally](BUILD.md) · [Develop](DEVELOPMENT.md) · [Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md)
 

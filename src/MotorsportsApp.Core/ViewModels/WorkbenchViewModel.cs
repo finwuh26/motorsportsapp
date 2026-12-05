@@ -82,6 +82,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     [ObservableProperty] private PaceSeries paceA = new(null, [], null, null);
     [ObservableProperty] private PaceSeries paceB = new(null, [], null, null);
     [ObservableProperty] private PaceRow[] paceRows = [];
+    [ObservableProperty] private PitCycle[] pitCycles = [];
+    [ObservableProperty] private PitCycle? selectedPitCycle;
     [ObservableProperty] private ClassificationRow[] classification = [];
     [ObservableProperty] private Standing[] standings = [];
     [ObservableProperty] private LocalStorage.SavedSessionInfo[] savedSessions = [];
@@ -153,6 +155,10 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     public int[] StandingsYears { get; } = Enumerable.Range(1950, DateTime.UtcNow.Year - 1949).Reverse().ToArray();
     public double[] PlaybackRates { get; } = [1, 4, 8, 16, 32];
     public StrategyRow[] Strategy { get; private set; } = [];
+    public string PitCycleCaption => PitCycles.Length == 0
+        ? "Choose two race drivers with nearby recorded stops."
+        : "Reported gap B − A in seconds. Positive means B trails A.";
+    public bool HasPitCycle => SelectedPitCycle is not null;
     public int StrategyLaps { get; private set; }
     public PitStop[] PitStops { get; private set; } = [];
     public double SidebarWidth
@@ -192,17 +198,21 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     }
     partial void OnComparisonChanged(LapComparison? value) => OnPropertyChanged(nameof(CanAlign));
     partial void OnExcludePitAndOpeningChanged(bool value) => UpdatePace();
+    partial void OnSelectedPitCycleChanged(PitCycle? value) => OnPropertyChanged(nameof(HasPitCycle));
+
     partial void OnDriverAChanged(Driver? value)
     {
         LapsA = LapsFor(value);
         LapA = PickLap(LapsA);
         UpdatePace();
+        UpdatePitCycles();
     }
     partial void OnDriverBChanged(Driver? value)
     {
         LapsB = LapsFor(value);
         LapB = PickLap(LapsB);
         UpdatePace();
+        UpdatePitCycles();
     }
     partial void OnArchiveYearChanged(int value)
     {
@@ -225,6 +235,13 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         var a = PaceA.Points.ToDictionary(point => point.Lap);
         var b = PaceB.Points.ToDictionary(point => point.Lap);
         PaceRows = a.Keys.Union(b.Keys).Order().Select(lap => new PaceRow(lap, a.GetValueOrDefault(lap), b.GetValueOrDefault(lap))).ToArray();
+    }
+
+    private void UpdatePitCycles()
+    {
+        PitCycles = PitCycleReview.Compare(data, DriverA, DriverB);
+        SelectedPitCycle = PitCycles.FirstOrDefault();
+        OnPropertyChanged(nameof(PitCycleCaption));
     }
 
     private void SetTraces(LapTrace? first, LapTrace? second)
@@ -283,6 +300,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         LapA = PickLap(LapsA);
         LapB = PickLap(LapsB);
         UpdatePace();
+        UpdatePitCycles();
         Classification = ReadClassification(session);
         OnPropertyChanged(nameof(ResultCaption));
         var stints = session.Stints.ToLookup(item => item.DriverNumber);
@@ -507,6 +525,15 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void JumpLap(string? direction) =>
         JumpTo(ReplayNavigation.AdjacentLap(LapCues, Cursor, direction == "next"));
+
+    [RelayCommand]
+    private void JumpPitCycle(string? side)
+    {
+        if (SelectedPitCycle is not { } cycle)
+            return;
+        var target = side == "before" ? cycle.Before : cycle.After;
+        JumpTo((target - data.Session.DateStart).TotalSeconds);
+    }
 
     private void JumpTo(double? seconds)
     {

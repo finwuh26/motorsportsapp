@@ -72,6 +72,17 @@ public static class Export
         return Encoding.UTF8.GetBytes(output.ToString());
     }
 
+    public static byte[] PitCyclesCsv(SessionData data, IReadOnlyList<PitCycle> cycles)
+    {
+        var output = new StringBuilder("source,session_key,method,driver_a,stop_lap_a,stop_utc_a,driver_b,stop_lap_b,stop_utc_b,review_before_utc,review_after_utc,gap_before_b_minus_a_s,gap_after_b_minus_a_s,gap_change_s,race_control_messages\r\n");
+        foreach (var cycle in cycles)
+            Append(output, data.Source, data.Session.SessionKey, "openf1_reported_gap_difference_v1",
+                cycle.A.DriverNumber, cycle.A.LapNumber, cycle.A.Date, cycle.B.DriverNumber, cycle.B.LapNumber,
+                cycle.B.Date, cycle.Before, cycle.After, cycle.GapBefore, cycle.GapAfter, cycle.Change,
+                string.Join(" | ", cycle.Messages));
+        return Encoding.UTF8.GetBytes(output.ToString());
+    }
+
     private static void Append(StringBuilder output, params object?[] fields)
     {
         for (var i = 0; i < fields.Length; i++)
