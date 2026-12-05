@@ -50,6 +50,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     private double sidebarWidth;
     private SessionData data;
     private Replay replay;
+    private RaceEvent[] timeline = [];
 
     [ObservableProperty] private string status = "Offline demonstration ready";
     [ObservableProperty] private bool isBusy;
@@ -84,6 +85,10 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     [ObservableProperty] private PaceRow[] paceRows = [];
     [ObservableProperty] private PitCycle[] pitCycles = [];
     [ObservableProperty] private PitCycle? selectedPitCycle;
+    [ObservableProperty] private string timelineSearch = "";
+    [ObservableProperty] private int timelineCategory;
+    [ObservableProperty] private RaceEvent[] visibleTimeline = [];
+    [ObservableProperty] private RaceEvent? selectedTimelineEvent;
     [ObservableProperty] private ClassificationRow[] classification = [];
     [ObservableProperty] private Standing[] standings = [];
     [ObservableProperty] private LocalStorage.SavedSessionInfo[] savedSessions = [];
@@ -112,7 +117,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         preferences.Drivers = new HashSet<string>(preferences.Drivers ?? [], StringComparer.OrdinalIgnoreCase);
         preferences.Teams = new HashSet<string>(preferences.Teams ?? [], StringComparer.OrdinalIgnoreCase);
         sidebarWidth = double.IsFinite(preferences.SidebarWidth) ? Math.Clamp(preferences.SidebarWidth, 250, 560) : 350;
-        workspace = Math.Clamp(preferences.Workspace, 0, SavedWorkspace);
+        workspace = Math.Clamp(preferences.Workspace, 0, TimelineWorkspace);
         showControl = preferences.ShowControl;
         minimizeToTray = preferences.MinimizeToTray;
         data = DemoSession.Create();
@@ -122,10 +127,15 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
 
     public const int LiveWorkspace = 6;
     public const int SavedWorkspace = 7;
+    public const int TimelineWorkspace = 8;
     public LiveWorkspaceViewModel Live { get; }
-    public bool IsArchiveWorkspace => Workspace < LiveWorkspace;
+    public bool IsArchiveWorkspace => Workspace is not (LiveWorkspace or SavedWorkspace);
     public bool IsLiveWorkspace => Workspace == LiveWorkspace;
     public bool IsSavedWorkspace => Workspace == SavedWorkspace;
+    public bool HasTimelineEvent => SelectedTimelineEvent is not null;
+    public bool CanReviewTimelinePair => SelectedTimelineEvent is { Driver: not null, OtherDriver: not null };
+    public string[] TimelineCategories { get; } = ["All events", "Position exchanges", "Rank changes", "Pit stops", "Race control"];
+    public string TimelineCount => $"{VisibleTimeline.Length} of {timeline.Length} events";
     public bool CanOpenSaved => IsIdle && SelectedSavedSession is not null;
     public bool HasBookmark => SelectedBookmark is not null;
     public string SavedUsage => $"{SavedSessions.Length} of {LocalStorage.SavedSessionLimit} copies · {SavedSessions.Sum(row => row.Bytes) / 1048576d:0.0} of {LocalStorage.SavedStorageBudget / 1048576} MB";
@@ -198,6 +208,26 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     }
     partial void OnComparisonChanged(LapComparison? value) => OnPropertyChanged(nameof(CanAlign));
     partial void OnExcludePitAndOpeningChanged(bool value) => UpdatePace();
+    partial void OnTimelineSearchChanged(string value) => FilterTimeline();
+    partial void OnTimelineCategoryChanged(int value) => FilterTimeline();
+    partial void OnSelectedTimelineEventChanged(RaceEvent? value)
+    {
+        OnPropertyChanged(nameof(HasTimelineEvent));
+        OnPropertyChanged(nameof(CanReviewTimelinePair));
+    }
+
+    private void FilterTimeline()
+    {
+        var query = TimelineSearch.Trim();
+        var previous = SelectedTimelineEvent;
+        VisibleTimeline = timeline.Where(item =>
+            (TimelineCategory <= 0 || (int)item.Kind + 1 == TimelineCategory) &&
+            (query.Length == 0 || item.Detail.Contains(query, StringComparison.OrdinalIgnoreCase))).ToArray();
+        SelectedTimelineEvent = previous is not null && VisibleTimeline.Contains(previous)
+            ? previous : VisibleTimeline.FirstOrDefault();
+        OnPropertyChanged(nameof(TimelineCount));
+    }
+
     partial void OnSelectedPitCycleChanged(PitCycle? value) => OnPropertyChanged(nameof(HasPitCycle));
 
     partial void OnDriverAChanged(Driver? value)
@@ -284,6 +314,9 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
         data = session;
         lapCueDriver = null;
         EventCues = ReplayNavigation.Events(data);
+        timeline = RaceTimeline.Build(data);
+        SelectedTimelineEvent = null;
+        FilterTimeline();
         SelectedEventCue = null;
         Bookmarks = [];
         SelectedBookmark = null;
@@ -486,24 +519,29 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void AddBookmark()
     {
+        if (StoreBookmark(Cursor, BookmarkLabel.Trim()))
+            BookmarkLabel = "";
+    }
+
+    private bool StoreBookmark(double seconds, string label)
+    {
         if (IsBusy || !IsArchiveWorkspace)
-            return;
+            return false;
         if (Bookmarks.Length >= SavedReviews.BookmarkLimit)
         {
             Status = "Bookmark limit reached. Remove a bookmark before adding another.";
-            return;
+            return false;
         }
-        var label = BookmarkLabel.Trim();
         if (label.Length > 72 || label.Any(char.IsControl))
         {
             Status = "Use a single-line bookmark name up to 72 characters.";
-            return;
+            return false;
         }
-        var mark = new ReviewBookmark(Cursor, label.Length == 0 ? "Bookmark" : label);
+        var mark = new ReviewBookmark(seconds, label.Length == 0 ? "Bookmark" : label);
         Bookmarks = Bookmarks.Append(mark).OrderBy(item => item.Seconds).ToArray();
         SelectedBookmark = mark;
-        BookmarkLabel = "";
         Status = "Bookmark added. Save an offline copy to keep it.";
+        return true;
     }
 
     [RelayCommand]
@@ -533,6 +571,36 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
             return;
         var target = side == "before" ? cycle.Before : cycle.After;
         JumpTo((target - data.Session.DateStart).TotalSeconds);
+    }
+
+    [RelayCommand]
+    private void JumpTimeline(string? position)
+    {
+        if (SelectedTimelineEvent is { } item)
+            JumpTo(item.Seconds - (position == "lead-in" ? 10 : 0));
+    }
+
+    [RelayCommand]
+    private void BookmarkTimeline()
+    {
+        if (SelectedTimelineEvent is { } item)
+            StoreBookmark(item.Seconds, item.Detail.Length <= 72 && !item.Detail.Any(char.IsControl)
+                ? item.Detail : item.Category);
+    }
+
+    [RelayCommand]
+    private void ReviewTimelinePair()
+    {
+        if (IsBusy || SelectedTimelineEvent is not { Driver: { } a, OtherDriver: { } b } item)
+            return;
+        if (DriverA?.DriverNumber != a || DriverB?.DriverNumber != b)
+        {
+            SetTraces(null, null);
+            DriverA = Drivers.First(driver => driver.DriverNumber == a);
+            DriverB = Drivers.First(driver => driver.DriverNumber == b);
+        }
+        JumpTo(item.Seconds);
+        Workspace = 2;
     }
 
     private void JumpTo(double? seconds)

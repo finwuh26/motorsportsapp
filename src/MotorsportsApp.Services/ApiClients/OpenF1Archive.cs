@@ -92,7 +92,14 @@ public sealed class OpenF1Archive(ProviderTransport transport, TimeProvider? clo
                 ValidDriver(item.DriverNumber) && ValidTime(item.Date), token))
             : Task.FromResult<ProviderResult<Interval[]>?>(new([]));
 
-        await Task.WhenAll(drivers, laps, positions, weather, control, stints, pits, intervals, results, grid).ConfigureAwait(false);
+        var exchanges = isRace
+            ? Optional(Fetch("overtakes", query, freshness, (PositionExchange item) =>
+                item.SessionKey == session.SessionKey && ValidTime(item.Date) &&
+                ValidDriver(item.OvertakingDriverNumber) && ValidDriver(item.OvertakenDriverNumber) &&
+                item.OvertakingDriverNumber != item.OvertakenDriverNumber && item.Position is >= 1 and <= 100, token))
+            : Task.FromResult<ProviderResult<PositionExchange[]>?>(new([]));
+
+        await Task.WhenAll(drivers, laps, positions, weather, control, stints, pits, intervals, results, grid, exchanges).ConfigureAwait(false);
         if (drivers.Result.Value.Length == 0)
             throw new ProviderException("OpenF1 has no driver roster for this session.");
         var metadata = new[]
@@ -100,7 +107,7 @@ public sealed class OpenF1Archive(ProviderTransport transport, TimeProvider? clo
             Status(drivers.Result, "drivers"), Status(laps.Result, "laps"), Status(positions.Result, "positions"),
             Status(weather.Result, "weather"), Status(control.Result, "race control"), Status(stints.Result, "stints"),
             Status(pits.Result, "pit stops"), Status(intervals.Result, "intervals"),
-            Status(results.Result, "classification"), Status(grid.Result, "starting grid")
+            Status(results.Result, "classification"), Status(grid.Result, "starting grid"), Status(exchanges.Result, "position exchanges")
         };
         var notices = metadata.OfType<string>().ToArray();
         var end = new[]
@@ -122,7 +129,9 @@ public sealed class OpenF1Archive(ProviderTransport transport, TimeProvider? clo
             weather.Result?.Value ?? [], control.Result?.Value ?? [], pits.Result?.Value ?? [])
             {
                 Results = results.Result?.Value.DistinctBy(item => item.DriverNumber).Select(MapResult).ToArray() ?? [],
-                StartingGrid = grid.Result?.Value.DistinctBy(item => item.DriverNumber).ToArray() ?? []
+                StartingGrid = grid.Result?.Value.DistinctBy(item => item.DriverNumber).ToArray() ?? [],
+                PositionExchanges = exchanges.Result?.Value.Where(item => item.Date >= replayStart && item.Date <= replayEnd)
+                    .Distinct().ToArray() ?? []
             },
             notices.Length > 0 ? string.Join(" · ", notices) : "Archive ready");
     }

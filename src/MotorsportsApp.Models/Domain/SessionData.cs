@@ -20,6 +20,9 @@ public record Position(int DriverNumber, DateTimeOffset Date, int Rank)
     [JsonPropertyName("position")] public int Rank { get; init; } = Rank;
 }
 
+public record PositionExchange(int SessionKey, DateTimeOffset Date, int OvertakingDriverNumber,
+    int OvertakenDriverNumber, int Position);
+
 public record Interval(int DriverNumber, DateTimeOffset Date, string? GapToLeader, string? ToAhead)
 {
     [JsonPropertyName("interval")] public string? ToAhead { get; init; } = ToAhead;
@@ -59,6 +62,7 @@ public record SessionData(SessionInfo Session, Driver[] Drivers, Position[] Posi
 {
     public SessionResult[] Results { get; init; } = [];
     public GridSlot[] StartingGrid { get; init; } = [];
+    public PositionExchange[] PositionExchanges { get; init; } = [];
     public string Source => IsSample ? "OFFLINE DEMO · SIMULATED" : "OPENF1 · HISTORICAL";
 }
 

@@ -1,4 +1,7 @@
+using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using MotorsportsApp.Data;
 using MotorsportsApp.Models.Domain;
 using MotorsportsApp.Services.Analysis;
@@ -29,8 +32,27 @@ public sealed class SavedReviewsTests : IDisposable
         Assert.Equal(trace.Route.Length, saved.TraceA.Route.Length);
         Assert.Equal(review.Bookmarks[0], Assert.Single(saved.Bookmarks));
         Assert.Equal(demo.Results.Length, saved.Data.Results.Length);
+        Assert.Equal(demo.PositionExchanges, saved.Data.PositionExchanges);
         Assert.True(await second.RemoveAsync(metadata.Key, default));
         Assert.Empty(await first.ListAsync(default));
+    }
+
+    [Fact]
+    public async Task OpensAnOfflineCopyCreatedBeforeTheExchangeFeedWasAdded()
+    {
+        var demo = DemoSession.Create();
+        var review = JsonSerializer.SerializeToNode(new SavedReview(demo, 0, null, null, []))!;
+        Assert.True(review["Data"]!.AsObject().Remove("PositionExchanges"));
+        var envelope = new JsonObject { ["Version"] = 1, ["Review"] = review };
+        using var destination = new MemoryStream();
+        using (var compression = new BrotliStream(destination, CompressionLevel.Fastest, leaveOpen: true))
+            JsonSerializer.Serialize(compression, envelope);
+        var storage = new LocalStorage(folder);
+        Assert.True(await storage.StoreSavedAsync(0, "Legacy", demo.Session.DateStart,
+            demo.Session.DateEnd, destination.ToArray(), default));
+        var saved = await new SavedReviews(storage).OpenAsync(0, default);
+        Assert.Empty(saved.Data.PositionExchanges);
+        Assert.Contains(RaceTimeline.Build(saved.Data), item => item.Kind == RaceEventKind.RankChange);
     }
 
     [Fact]

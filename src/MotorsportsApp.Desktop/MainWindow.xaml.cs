@@ -201,7 +201,7 @@ public partial class MainWindow : Window
         stack.Children.Add(new TextBlock { Text = "Workbench controls", FontSize = 22, FontWeight = FontWeights.SemiBold });
         stack.Children.Add(new TextBlock
         {
-            Text = "Ctrl+1–8  Switch workspace\nCtrl+Page Up/Down  Jump laps\nCtrl+P  Play or pause\nCtrl+D  Open the demo\nEsc  Cancel provider requests or disconnect live\nArrow keys  Inspect a focused chart or timeline",
+            Text = "Ctrl+1–9  Switch workspace\nCtrl+Page Up/Down  Jump laps\nCtrl+P  Play or pause\nCtrl+D  Open the demo\nEsc  Cancel provider requests or disconnect live\nArrow keys  Inspect a focused chart or timeline",
             Margin = new Thickness(0, 12, 0, 10),
             TextWrapping = TextWrapping.Wrap
         });
@@ -282,6 +282,18 @@ public partial class MainWindow : Window
             return;
         }
         await SaveExport("pit-cycles", "csv", () => Export.PitCyclesCsv(data, cycles));
+    }
+
+    private async void TimelineExportClick(object sender, RoutedEventArgs e)
+    {
+        var data = viewModel.Data;
+        var events = viewModel.VisibleTimeline;
+        if (events.Length == 0)
+        {
+            viewModel.Status = "No race timeline events match the filters.";
+            return;
+        }
+        await SaveExport("race-timeline", "csv", () => Export.RaceTimelineCsv(data, events));
     }
 
     private async void JsonExportClick(object sender, RoutedEventArgs e)

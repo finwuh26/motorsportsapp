@@ -2,7 +2,13 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Changes are recorded here before release.
 
-## 0.6.0 (unreleased)
+## 0.7.0 (unreleased)
+
+- Added searchable Race Timeline for reported position exchanges, pit stops and race-control messages, with rank-change fallback for older offline copies and gaps in feed availability.
+- Added timestamped CSV export, one-click event bookmarks, 10-second replay lead-ins and a shortcut to review both drivers in Strategy.
+- Extended the public provider probe and offline round-trip checks to cover position exchanges.
+
+## 0.6.0 (preview)
 
 - Added Pit Cycle Review in Strategy to compare two drivers’ reported gaps before and after nearby stops.
 - Added direct replay jumps, race-control context and paired pit cycle CSV exports.

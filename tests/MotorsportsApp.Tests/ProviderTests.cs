@@ -52,6 +52,11 @@ public sealed class ProviderTests : IDisposable
                  {"driver_number":4,"position":null,"number_of_laps":28,"dnf":true},
                  {"driver_number":9,"position":3,"number_of_laps":20,"gap_to_leader":[0.85,0.166,null]}]
                 """,
+            ["overtakes"] = """
+                [{"session_key":19000,"date":"2026-04-02T10:10:00Z","overtaking_driver_number":55,"overtaken_driver_number":4,"position":2},
+                 {"session_key":19009,"date":"2026-04-02T10:10:00Z","overtaking_driver_number":55,"overtaken_driver_number":4,"position":2},
+                 {"session_key":19000,"date":"2026-04-02T10:10:00Z","overtaking_driver_number":4,"overtaken_driver_number":4,"position":2}]
+                """,
             ["pit"] = """[{"driver_number":55,"date":"2026-04-02T10:00:00Z","lap_number":1,"lane_duration":23.1}]"""
         };
         foreach (var (topic, json) in fixtures)
@@ -73,6 +78,8 @@ public sealed class ProviderTests : IDisposable
         Assert.Equal(new int?[] { 2048, null, 2049 }, result.Data.Laps[0].SegmentsSector1);
         Assert.Equal(23.1, Assert.Single(result.Data.PitStops).RecordedLaneDuration);
         Assert.Equal(4, Assert.Single(result.Data.StartingGrid).Position);
+        var exchange = Assert.Single(result.Data.PositionExchanges);
+        Assert.Equal((55, 4, 2), (exchange.OvertakingDriverNumber, exchange.OvertakenDriverNumber, exchange.Position));
         Assert.Equal("+1 LAP", result.Data.Results.Single(item => item.DriverNumber == 55).GapDisplay);
         Assert.Equal("DNF", result.Data.Results.Single(item => item.DriverNumber == 4).Status);
         var qualifying = result.Data.Results.Single(item => item.DriverNumber == 9);

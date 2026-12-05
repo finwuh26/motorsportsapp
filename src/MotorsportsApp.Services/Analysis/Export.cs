@@ -83,6 +83,15 @@ public static class Export
         return Encoding.UTF8.GetBytes(output.ToString());
     }
 
+    public static byte[] RaceTimelineCsv(SessionData data, IReadOnlyList<RaceEvent> events)
+    {
+        var output = new StringBuilder("source,session_key,utc,elapsed_s,category,driver,other_driver,detail\r\n");
+        foreach (var item in events)
+            Append(output, data.Source, data.Session.SessionKey, item.At, item.Seconds,
+                item.Category, item.Driver, item.OtherDriver, item.Detail);
+        return Encoding.UTF8.GetBytes(output.ToString());
+    }
+
     private static void Append(StringBuilder output, params object?[] fields)
     {
         for (var i = 0; i < fields.Length; i++)

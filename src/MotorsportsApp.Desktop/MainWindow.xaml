@@ -23,6 +23,7 @@
         <KeyBinding Key="D6" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="5"/>
         <KeyBinding Key="D7" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="6"/>
         <KeyBinding Key="D8" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="7"/>
+        <KeyBinding Key="D9" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="8"/>
         <KeyBinding Key="PageUp" Modifiers="Control" Command="{Binding JumpLapCommand}" CommandParameter="previous"/>
         <KeyBinding Key="PageDown" Modifiers="Control" Command="{Binding JumpLapCommand}" CommandParameter="next"/>
         <KeyBinding Key="Escape" Command="{x:Static local:MainWindow.CancelRequest}"/>
@@ -90,6 +91,7 @@
                             <MenuItem Header="Aligned lap delta (.csv)" Click="DeltaExportClick"/>
                             <MenuItem Header="Filtered lap pace (.csv)" Click="PaceExportClick"/>
                             <MenuItem Header="Paired pit cycles (.csv)" Click="PitCycleExportClick"/>
+                            <MenuItem Header="Filtered race timeline (.csv)" Click="TimelineExportClick"/>
                             <MenuItem Header="Session and traces (.json)" Click="JsonExportClick"/>
                         </ContextMenu>
                     </Button.ContextMenu>
@@ -477,6 +479,9 @@
                         </DataGrid>
                     </Border>
                 </DockPanel>
+            </TabItem>
+            <TabItem Header="Timeli_ne">
+                <local:RaceTimelineView Margin="0,12,0,0"/>
             </TabItem>
         </TabControl>
 

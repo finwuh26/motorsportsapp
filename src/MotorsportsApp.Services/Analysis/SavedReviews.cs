@@ -88,7 +88,7 @@ public sealed class SavedReviews(LocalStorage storage, TimeProvider? time = null
     {
         if (review.Data is not { Session: { } session, Drivers: { Length: > 0 }, Positions: not null,
                 Intervals: not null, Laps: not null, Stints: not null, Weather: not null, Messages: not null,
-                PitStops: not null, Results: not null, StartingGrid: not null } data
+                PitStops: not null, Results: not null, StartingGrid: not null, PositionExchanges: not null } data
             || session.SessionKey != key || key < 0 || (data.IsSample != (key == 0)) ||
             session.DateStart.Year is < 2023 or > 2100 ||
             session.DateEnd <= session.DateStart || session.DateEnd - session.DateStart > TimeSpan.FromHours(10) ||
@@ -99,6 +99,10 @@ public sealed class SavedReviews(LocalStorage storage, TimeProvider? time = null
             data.Drivers.Select(driver => driver.DriverNumber).Distinct().Count() != data.Drivers.Length ||
             data.Laps.Any(lap => lap is null || lap.LapDuration is < 0 or > 14400 ||
                 lap.DateStart is { Year: < 2023 or > 2100 }) ||
+            data.PositionExchanges.Any(item => item is null || item.SessionKey != key ||
+                item.Date < session.DateStart || item.Date > session.DateEnd ||
+                item.OvertakingDriverNumber is < 1 or > 999 || item.OvertakenDriverNumber is < 1 or > 999 ||
+                item.OvertakingDriverNumber == item.OvertakenDriverNumber || item.Position is < 1 or > 100) ||
             !ValidTrace(review.TraceA) || !ValidTrace(review.TraceB))
             throw new ReviewStorageException("This offline copy has invalid session data.");
     }

@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MotorsportsApp.Core.ViewModels;
+using MotorsportsApp.Services.Analysis;
 
 namespace MotorsportsApp.Desktop;
 
@@ -74,7 +75,29 @@ internal static class DesktopSmoke
             if ((model.CurrentTime - cycle.After).Duration() > TimeSpan.FromMilliseconds(1))
                 throw new InvalidOperationException("The pit cycle did not seek to its later timing sample.");
             model.Cursor = startCursor;
-            string[] tabs = ["timing", "telemetry", "strategy", "championship", "pace", "results", "live", "saved"];
+            model.Workspace = WorkbenchViewModel.TimelineWorkspace;
+            model.TimelineCategory = 1;
+            await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+            if (!timeline.IsVisible || model.SelectedTimelineEvent is not { Driver: { } first, OtherDriver: { } second } exchange)
+                throw new InvalidOperationException("Race timeline or its demo exchanges were missing.");
+            model.JumpTimelineCommand.Execute("lead-in");
+            if (Math.Abs(model.Cursor - Math.Max(0, exchange.Seconds - 10)) > .01)
+                throw new InvalidOperationException("The race timeline did not seek to the lead-in.");
+            model.BookmarkTimelineCommand.Execute(null);
+            if (Math.Abs(model.Cursor - Math.Max(0, exchange.Seconds - 10)) > .01 ||
+                !model.Bookmarks.Any(item => item.Seconds == exchange.Seconds && item.Label == exchange.Detail))
+                throw new InvalidOperationException("The race timeline bookmark was missing or moved the playhead.");
+            model.ReviewTimelinePairCommand.Execute(null);
+            if (model.Workspace != 2 || model.DriverA?.DriverNumber != first || model.DriverB?.DriverNumber != second ||
+                Math.Abs(model.Cursor - exchange.Seconds) > .01)
+                throw new InvalidOperationException("The race timeline did not transfer the pair to Strategy.");
+            await model.OpenSavedCommand.ExecuteAsync(null);
+            model.TimelineCategory = 0;
+            model.TimelineSearch = "yellow flag";
+            if (model.VisibleTimeline is not [{ Kind: RaceEventKind.RaceControl }])
+                throw new InvalidOperationException("Timeline search did not filter race control.");
+            model.TimelineSearch = "";
+            string[] tabs = ["timing", "telemetry", "strategy", "championship", "pace", "results", "live", "saved", "timeline"];
             for (var i = 0; i < tabs.Length; i++)
             {
                 model.Workspace = i;
@@ -92,7 +115,7 @@ internal static class DesktopSmoke
                 throw new InvalidOperationException(bindingErrors.ToString());
             using var process = Process.GetCurrentProcess();
             File.WriteAllText(Path.Combine(folder, "desktop-smoke.txt"),
-                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, pit cycle review, eight workspaces, selection contrast, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after eight workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
+                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, pit cycle review, race timeline, nine workspaces, selection contrast, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after nine workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
             return 0;
         }
         catch (Exception error)

@@ -47,15 +47,25 @@ public static class DemoSession
         }
         var end = laps.Max(item => item.CompletedAt!.Value);
         var duration = (int)(end - Start).TotalSeconds;
+        var exchanges = new List<PositionExchange>();
+        var previousOrder = new int[drivers.Length];
         for (var tick = 0; tick <= duration; tick += 4)
         {
             var time = Start.AddSeconds(tick);
             var order = drivers.Select((driver, index) =>
                     (driver, gap: index * 1.9 + Math.Sin(tick / 68d + index) * 2.5 + index * tick / 650d))
                 .OrderBy(item => item.gap).ToArray();
+            for (var rank = 0; rank < order.Length - 1; rank++)
+            {
+                var ahead = order[rank].driver.DriverNumber;
+                var behind = order[rank + 1].driver.DriverNumber;
+                if (previousOrder[rank] == behind && previousOrder[rank + 1] == ahead)
+                    exchanges.Add(new(0, time, ahead, behind, rank + 1));
+            }
             for (var rank = 0; rank < order.Length; rank++)
             {
                 var (driver, gap) = order[rank];
+                previousOrder[rank] = driver.DriverNumber;
                 positions.Add(new(driver.DriverNumber, time, rank + 1));
                 intervals.Add(new(driver.DriverNumber, time,
                     rank == 0 ? null : (gap - order[0].gap).ToString("+0.000", CultureInfo.InvariantCulture),
@@ -77,6 +87,7 @@ public static class DemoSession
             drivers, positions.ToArray(), intervals.ToArray(), laps.ToArray(), stints.ToArray(), weather,
             messages, pits.ToArray(), IsSample: true)
         {
+            PositionExchanges = exchanges.ToArray(),
             StartingGrid = drivers.Select((driver, index) => new GridSlot(driver.DriverNumber, index + 1)).ToArray(),
             Results = positions.TakeLast(drivers.Length).OrderBy(position => position.Rank)
                 .Select(position => new SessionResult(position.DriverNumber, position.Rank, 12,

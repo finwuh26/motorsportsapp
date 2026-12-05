@@ -32,7 +32,7 @@ An OpenF1 archive fetch can take several seconds. Previously fetched feeds can b
 
 | Shortcut | Action |
 | --- | --- |
-| Ctrl+1 through Ctrl+8 | Switch workspace |
+| Ctrl+1 through Ctrl+9 | Switch workspace |
 | Ctrl+Page Up / Ctrl+Page Down | Seek to the previous or next lap start |
 | Ctrl+P | Play or pause |
 | Ctrl+D | Return to the offline demonstration |
@@ -49,7 +49,7 @@ Save an open session from **Saved** to keep its replay position, bookmarks and l
 
 ## Project status
 
-Pit Cycle Review compares reported head-to-head gaps around nearby stops, with replay jumps and race-control context. [Review method](docs/PIT-CYCLES.md). Live timing, historical review and the offline demo are available in this preview. Higher-fidelity positioning and signed automatic delivery are on the [public roadmap](FEATURES.md). [Data coverage and terms](docs/DATA-SOURCES.md), [branding](docs/BRANDING.md), [lap analysis methodology](docs/LAP-ANALYSIS.md), [architecture](ARCHITECTURE.md), [verification](docs/VERIFICATION.md), [maintenance](docs/MAINTENANCE.md) and the [changelog](CHANGELOG.md) describe the implementation in detail.
+Race Timeline lets you search published exchanges, pit stops and race-control messages, review the lead-in, and mark moments to revisit. [Timeline guide](docs/RACE-TIMELINE.md). Pit Cycle Review compares reported head-to-head gaps around nearby stops, with replay jumps and race-control context. [Review method](docs/PIT-CYCLES.md). Live timing, historical review and the offline demo are available in this preview. Higher-fidelity positioning and signed automatic delivery are on the [public roadmap](FEATURES.md). [Data coverage and terms](docs/DATA-SOURCES.md), [branding](docs/BRANDING.md), [lap analysis methodology](docs/LAP-ANALYSIS.md), [architecture](ARCHITECTURE.md), [verification](docs/VERIFICATION.md), [maintenance](docs/MAINTENANCE.md) and the [changelog](CHANGELOG.md) describe the implementation in detail.
 
 [Build locally](BUILD.md) · [Develop](DEVELOPMENT.md) · [Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md)
 
