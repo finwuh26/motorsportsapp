@@ -49,6 +49,8 @@ Save an open session from **Saved** to keep its replay position, bookmarks and l
 
 ## Project status
 
+The **Live** workspace includes a free [weekend guide and official browser timing](docs/LIVE.md), [local gameplay telemetry](docs/SIM-TELEMETRY.md), and optional paid OpenF1 timing in the app.
+
 Race Timeline lets you search published exchanges, pit stops and race-control messages, review the lead-in, and mark moments to revisit. [Timeline guide](docs/RACE-TIMELINE.md). Pit Cycle Review compares reported head-to-head gaps around nearby stops, with replay jumps and race-control context. [Review method](docs/PIT-CYCLES.md). Live timing, historical review and the offline demo are available in this preview. Higher-fidelity positioning and signed automatic delivery are on the [public roadmap](FEATURES.md). [Data coverage and terms](docs/DATA-SOURCES.md), [branding](docs/BRANDING.md), [lap analysis methodology](docs/LAP-ANALYSIS.md), [architecture](ARCHITECTURE.md), [verification](docs/VERIFICATION.md), [maintenance](docs/MAINTENANCE.md) and the [changelog](CHANGELOG.md) describe the implementation in detail.
 
 [Build locally](BUILD.md) · [Develop](DEVELOPMENT.md) · [Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md)

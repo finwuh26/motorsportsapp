@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -133,6 +134,8 @@ internal static class DesktopSmoke
                     throw new InvalidOperationException("The live workspace showed replay controls or initiated a connection.");
                 if (i == WorkbenchViewModel.SavedWorkspace)
                     VerifySavedSelection(window);
+                if (i == WorkbenchViewModel.TimelineWorkspace)
+                    await VerifyTimelineScroll(window);
                 Capture(window, Path.Combine(folder, tabs[i] + ".png"));
                 if (i == WorkbenchViewModel.LiveWorkspace && window.FindName("LiveModes") is TabControl liveModes)
                 {
@@ -153,7 +156,7 @@ internal static class DesktopSmoke
                 throw new InvalidOperationException(bindingErrors.ToString());
             using var process = Process.GetCurrentProcess();
             File.WriteAllText(Path.Combine(folder, "desktop-smoke.txt"),
-                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, pit cycle review, race timeline, nine workspaces, weekend schedule, sim loopback, selection contrast, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after nine workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
+                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, pit cycle review, race timeline, nine workspaces, weekend schedule, sim loopback, themed scrolling, selection contrast, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after nine workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
             return 0;
         }
         catch (Exception error)
@@ -162,6 +165,23 @@ internal static class DesktopSmoke
             return 1;
         }
         finally { PresentationTraceSources.DataBindingSource.Listeners.Remove(listener); }
+    }
+
+    private static async Task VerifyTimelineScroll(MainWindow window)
+    {
+        var grid = FindVisual<DataGrid>(window);
+        var viewer = grid is null ? null : FindVisual<ScrollViewer>(grid);
+        if (viewer is null || viewer.Template.FindName("PART_VerticalScrollBar", viewer) is not ScrollBar bar ||
+            bar.Template.FindName("PART_Track", bar) is not Track)
+            throw new InvalidOperationException("The themed timeline scrollbar did not render.");
+        viewer.ScrollToTop();
+        await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+        viewer.PageDown();
+        await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+        if (viewer.VerticalOffset <= 0 || bar.Value <= 0)
+            throw new InvalidOperationException("Paging did not move the timeline scrollbar.");
+        viewer.ScrollToTop();
+        await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
     }
 
     private static async Task VerifySimLoopback(WorkbenchViewModel model)

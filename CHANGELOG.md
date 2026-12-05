@@ -2,7 +2,15 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Changes are recorded here before release.
 
-## 0.7.0 (unreleased)
+## 0.8.0 (unreleased)
+
+- Added the free Weekend guide with local and UTC start times, a link to Formula 1's free browser leaderboard, and a handoff to completed OpenF1 sessions.
+- Added an iCalendar export for confirmed start times.
+- Added subscription-free local F1 25 and 2026 Season Pack gameplay telemetry with a rolling chart and CSV export.
+- Added measured gap context before and after reported position exchanges where both drivers have fresh samples.
+- Replaced light native scroll tracks with a dark theme and added Windows scroll, schedule and sim loopback checks.
+
+## 0.7.0 (preview)
 
 - Added driver and text filters in Race Timeline for reported position exchanges, pit stops and race-control messages, with rank-change fallback for older offline copies and gaps in feed availability.
 - Added timestamped CSV export, one-click event bookmarks, 10-second replay lead-ins and a shortcut to review both drivers in Strategy.
