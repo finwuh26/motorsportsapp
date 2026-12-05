@@ -17,7 +17,7 @@ A native Windows workbench for following and reviewing Formula 1 sessions. Repla
 
 ![Aligned telemetry with time delta and linked GPS trace on the simulated Meridian Circuit](docs/screenshots/telemetry.png)
 
-[Timing and race control](docs/screenshots/timing.png) · [Tyre strategy and pit cycle review](docs/screenshots/strategy.png) · [Lap pace](docs/screenshots/pace.png) · [Session results](docs/screenshots/results.png) · [Weekend guide](docs/screenshots/live.png) · [OpenF1 timing before connection](docs/screenshots/openf1-live.png) · [Sim telemetry with a protocol fixture](docs/screenshots/sim-telemetry.png) · [Saved sessions](docs/screenshots/saved.png) · [Race timeline](docs/screenshots/timeline.png)
+[Timing and race control](docs/screenshots/timing.png) · [Tyre strategy and pit cycle review](docs/screenshots/strategy.png) · [Lap pace](docs/screenshots/pace.png) · [Session results](docs/screenshots/results.png) · [Weekend guide](docs/screenshots/live.png) · [OpenF1 timing before connection](docs/screenshots/openf1-live.png) · [Sim telemetry with a protocol fixture](docs/screenshots/sim-telemetry.png) · [Saved sessions](docs/screenshots/saved.png) · [Race timeline](docs/screenshots/timeline.png) · [Public motorsport with a protocol fixture](docs/screenshots/public-motorsport.png)
 
 ## Run on Windows
 

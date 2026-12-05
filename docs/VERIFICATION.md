@@ -6,17 +6,19 @@ Release build on Linux x64, .NET 10.0.15, AMD EPYC 9V74 cloud host. One local ru
 
 | Measurement | Result |
 | --- | ---: |
-| First demo data build plus first replay frame | 26.89 ms |
-| Index build for 22 drivers and 118,800 synthetic position and interval events | 23.51 ms |
-| Median replay frame, 10,000 seeks after warm-up | 20.90 μs |
-| 95th-percentile replay frame | 40.80 μs |
+| First demo data build plus first replay frame | 24.00 ms |
+| Index build for 22 drivers and 118,800 synthetic position and interval events | 22.56 ms |
+| Median replay frame, 10,000 seeks after warm-up | 21.40 μs |
+| 95th-percentile replay frame | 33.40 μs |
 | Allocated managed bytes per frame | 2,725 |
-| Sector-aligned lap comparison, p50/p95 across 1,000 runs | 339.10 / 523.80 μs |
-| Peak working set of the headless benchmark process | 57.45 MiB |
+| Sector-aligned lap comparison, p50/p95 across 1,000 runs | 347.70 / 619.90 μs |
+| Peak working set of the headless benchmark process | 57.65 MiB |
 
-These results cover the engine. On [Windows Server 2022 CI](https://github.com/finwuh26/motorsportsapp/actions/runs/47506085060), first WPF layout took 1,789 ms from application startup and working set after capturing all nine workspaces and eleven views was 297.8 MiB. The layout timer starts in WPF startup and excludes native bundle extraction. The working-set figure includes screenshot buffers. Older Windows hardware, cold-start distribution and long-running GUI memory require dedicated testing.
+These results cover the engine. On [Windows Server 2022 CI](https://github.com/finwuh26/motorsportsapp/actions/runs/47506970045), first WPF layout took 1,471 ms from application startup and working set after capturing all nine workspaces and twelve views was 261.9 MiB. The layout timer starts in WPF startup and excludes native bundle extraction. The working-set figure includes screenshot buffers. Older Windows hardware, cold-start distribution and long-running GUI memory require dedicated testing.
 
 ## Provider integration
+
+The 0.9.0 Open Live Timing probe read 14 public pages and verified an explicitly labelled provider demo with 42 cars and a published timestamp. Two readings from that demo returned increasing timestamps. There were no active non-demo sessions listed during the probe. Fixture tests cover directory filtering, a recent session snapshot, and rejected access.
 
 The 0.8.0 public probe built the Singapore 2023 Race Timeline from 309 records, including 212 position exchanges. Eighty-four exchanges had usable gap estimates on both sides. Reopening the compressed offline copy preserved the exact timeline. Jolpica returned five timed 2026 Abu Dhabi sessions and the Friday practice start times matched the completed OpenF1 records and the official timetable. A direct source spot check found 183 position-exchange records for the 2024 São Paulo race. These feeds include position exchanges for any documented cause.
 
@@ -27,7 +29,7 @@ The opt-in public probe read OpenF1's 2023 Singapore Grand Prix (session 9165). 
 ## Security and build checks
 
 - The baseline restore reported high-severity advisories for SQLitePCLRaw, Microsoft.Extensions.Caching.Memory and System.Text.Json. The redesigned app removes EF, the old cache package and the separately pinned JSON package, and resolves SQLitePCLRaw 2.1.13 with the .NET 10.0.15 runtime.
-- The 0.8.0 NuGet audit reported no package advisories across seven projects. Runtime updates still require rebuilding self-contained artifacts.
-- Redacted Gitleaks scans checked the fetched original history and changes through 0.8.0. No matches were found. Secret scanning cannot establish that no secret was ever present.
-- Fifty-one regression tests cover archive handoff and refresh, calendar serialization, local UDP decoding and ordering, exchange-gap coverage, CSV provenance and injection, unreliable network handling, offline storage, and prior analysis features. The [Linux maintenance PR check](https://github.com/finwuh26/motorsportsapp/actions/runs/47506085041) passed the locked dependency audit and regression tests.
-- Cross-compilation produced Windows PE executables. Two NSIS 3.11 invocations produced byte-identical unsigned 0.8.0 installers from the same portable payload on Linux. The 0.4.0 verification also checked repeatability of the unsigned portable build. Windows CI passed workbench launch, replay navigation, offline save and reopen, pit cycle replay jumps, timeline filters, bookmarks and strategy handoff, weekend guide rendering, EA packet loopback, themed scrolling, selected-row contrast, workspace rendering, and silent install and uninstall. Production signing, client Windows 10 and 11 tests, and an interactive tray and accessibility walkthrough remain pending.
+- The 0.9.0 NuGet audit reported no package advisories across seven projects. Runtime updates still require rebuilding self-contained artifacts.
+- Redacted Gitleaks scans checked the fetched original history and changes through 0.9.0. No matches were found. Secret scanning cannot establish that no secret was ever present.
+- Fifty-four regression tests cover public timing access and source labels, archive handoff and refresh, calendar serialization, local UDP decoding and ordering, exchange-gap coverage, CSV provenance and injection, unreliable network handling, offline storage, and prior analysis features. The [Linux maintenance PR check](https://github.com/finwuh26/motorsportsapp/actions/runs/47506970103) passed the locked dependency audit and regression tests.
+- Cross-compilation produced Windows PE executables. Two NSIS 3.11 invocations produced byte-identical unsigned 0.8.0 installers from the same portable payload on Linux. The 0.4.0 verification also checked repeatability of the unsigned portable build. Windows CI passed workbench launch, replay navigation, offline save and reopen, pit cycle replay jumps, timeline filters, bookmarks and strategy handoff, weekend guide rendering, EA packet loopback, the public timing view, themed scrolling, selected-row contrast, workspace rendering, and silent install and uninstall. Production signing, client Windows 10 and 11 tests, and an interactive tray and accessibility walkthrough remain pending.
