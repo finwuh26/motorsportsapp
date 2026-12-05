@@ -463,6 +463,9 @@
                     <TabItem Header="Sim telemetry">
                         <local:SimTelemetryView DataContext="{Binding Sim}" Margin="0,10,0,0"/>
                     </TabItem>
+                    <TabItem Header="Public motorsport">
+                        <local:ClubTimingView DataContext="{Binding Clubs}" Margin="0,10,0,0"/>
+                    </TabItem>
                 </TabControl>
             </TabItem>
             <TabItem Header="Sa_ved">

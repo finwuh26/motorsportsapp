@@ -17,6 +17,7 @@ using System.Windows.Threading;
 using MotorsportsApp.Core.ViewModels;
 using MotorsportsApp.Data;
 using MotorsportsApp.Services.Analysis;
+using MotorsportsApp.Services.ApiClients;
 
 namespace MotorsportsApp.Desktop;
 
@@ -148,6 +149,15 @@ internal static class DesktopSmoke
                     model.Sim.SimStatus = "CI protocol fixture · synthetic game packet";
                     await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
                     Capture(window, Path.Combine(folder, "sim-telemetry.png"));
+                    liveModes.SelectedIndex = 3;
+                    if (model.Clubs is not { Busy: false, Snapshot: null } club)
+                        throw new InvalidOperationException("The public timing tab started a network operation automatically.");
+                    club.Active = new ClubListing("fixture-demo", "Club timing · CI fixture", "live", true, null);
+                    club.Snapshot = new ClubTimingFrame(DateTimeOffset.UtcNow, "Fixture circuit", "Synthetic practice",
+                        "Green", [new(1, "12", "A", 8, "00:01:02.100", "00:01:01.850", "", "")]);
+                    club.Notice = "CI protocol fixture · synthetic timing";
+                    await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+                    Capture(window, Path.Combine(folder, "public-motorsport.png"));
                     liveModes.SelectedIndex = 0;
                     await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
                     if (model.Sim.Listening)
@@ -158,7 +168,7 @@ internal static class DesktopSmoke
                 throw new InvalidOperationException(bindingErrors.ToString());
             using var process = Process.GetCurrentProcess();
             File.WriteAllText(Path.Combine(folder, "desktop-smoke.txt"),
-                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, pit cycle review, race timeline, nine workspaces, weekend schedule, sim loopback, themed scrolling, selection contrast, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after nine workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
+                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, pit cycle review, race timeline, nine workspaces, weekend schedule, sim loopback, public timing, themed scrolling, selection contrast, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after nine workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
             return 0;
         }
         catch (Exception error)

@@ -11,6 +11,11 @@ if (args is ["--public-apis"])
     await ProbePublicApis();
     return;
 }
+if (args is ["--public-club"])
+{
+    await ProbePublicClub();
+    return;
+}
 Console.WriteLine($"Runtime: {Environment.Version} / {Environment.OSVersion}");
 var start = Stopwatch.StartNew();
 var demo = DemoSession.Create();
@@ -147,5 +152,35 @@ static async Task ProbePublicApis()
     {
         if (Directory.Exists(path))
             Directory.Delete(path, recursive: true);
+    }
+}
+
+
+static async Task ProbePublicClub()
+{
+    var root = Path.Combine(Path.GetTempPath(), "motorsports-club-probe-" + Guid.NewGuid().ToString("N"));
+    using var client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
+    using var time = new CancellationTokenSource(TimeSpan.FromSeconds(50));
+    try
+    {
+        var club = new OpenClubTiming(new ProviderTransport(client, new LocalStorage(root)));
+        var directory = await club.DiscoverAsync(includeDemos: true, time.Token);
+        var demo = directory.FirstOrDefault(item => item.IsDemo && item.Status == "live");
+        Console.WriteLine($"Open Live Timing: {directory.Length} public pages, {directory.Count(item => !item.IsDemo && item.Status == "live")} live non-demo pages.");
+        if (demo is null)
+        {
+            Console.WriteLine("No provider demo available to verify snapshot parsing.");
+            Environment.ExitCode = 1;
+            return;
+        }
+        var frame = await club.SnapshotAsync(demo, time.Token);
+        Console.WriteLine($"Provider demo: {frame.Drivers.Length} timing rows; timestamp present: {frame.UpdatedAt.HasValue}.");
+        if (frame.Drivers.Length == 0 || !frame.UpdatedAt.HasValue)
+            Environment.ExitCode = 1;
+    }
+    finally
+    {
+        if (Directory.Exists(root))
+            Directory.Delete(root, recursive: true);
     }
 }

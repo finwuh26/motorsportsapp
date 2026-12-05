@@ -38,3 +38,6 @@ jobs:
       - name: Check public provider contracts
         if: ${{ github.event_name != 'pull_request' }}
         run: dotnet run --project tools/Probe -c Release --no-restore -- --public-apis
+      - name: Check public motorsport timing
+        if: ${{ github.event_name != 'pull_request' }}
+        run: dotnet run --project tools/Probe -c Release --no-build -- --public-club

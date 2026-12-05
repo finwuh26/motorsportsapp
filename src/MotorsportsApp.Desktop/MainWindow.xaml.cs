@@ -178,6 +178,8 @@ public partial class MainWindow : Window
             viewModel.Sim.Stop();
             return;
         }
+        if (viewModel.IsLiveWorkspace && LiveModes.SelectedIndex == 3)
+            viewModel.Clubs?.Stop();
         viewModel.LoadWeekendsCommand.Cancel();
         viewModel.OpenScheduledArchiveCommand.Cancel();
         viewModel.FindSessionsCommand.Cancel();

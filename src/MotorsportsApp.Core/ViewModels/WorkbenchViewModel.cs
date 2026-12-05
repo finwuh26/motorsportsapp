@@ -109,13 +109,14 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string historyCaption = "Choose a season and load standings or its race calendar.";
 
     public WorkbenchViewModel(OpenF1Archive openF1, JolpicaArchive jolpica, LocalStorage storage,
-        LiveWorkspaceViewModel live)
+        LiveWorkspaceViewModel live, ClubTimingViewModel? club = null)
     {
         this.openF1 = openF1;
         this.jolpica = jolpica;
         this.storage = storage;
         savedReviews = new SavedReviews(storage);
         Live = live;
+        Clubs = club;
         preferences = storage.LoadPreferences<Preferences>();
         preferences.Drivers = new HashSet<string>(preferences.Drivers ?? [], StringComparer.OrdinalIgnoreCase);
         preferences.Teams = new HashSet<string>(preferences.Teams ?? [], StringComparer.OrdinalIgnoreCase);
@@ -132,6 +133,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     public const int SavedWorkspace = 7;
     public const int TimelineWorkspace = 8;
     public LiveWorkspaceViewModel Live { get; }
+    public ClubTimingViewModel? Clubs { get; }
     public SimTelemetryViewModel Sim { get; } = new();
     public bool IsArchiveWorkspace => Workspace is not (LiveWorkspace or SavedWorkspace);
     public bool IsLiveWorkspace => Workspace == LiveWorkspace;
@@ -731,6 +733,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         Live.Dispose();
+        Clubs?.Dispose();
         Sim.Dispose();
         lifetime.Cancel();
         lifetime.Dispose();

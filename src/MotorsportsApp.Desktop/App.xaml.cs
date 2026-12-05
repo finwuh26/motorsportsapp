@@ -36,7 +36,8 @@ public partial class App : Application
         client.DefaultRequestHeaders.UserAgent.ParseAdd($"{WorkbenchBrand.AppId}/{WorkbenchBrand.Version}");
         var transport = new ProviderTransport(client, storage);
         workbench = new WorkbenchViewModel(new OpenF1Archive(transport), new JolpicaArchive(transport), storage,
-            new LiveWorkspaceViewModel(new OpenF1Live(transport)));
+            new LiveWorkspaceViewModel(new OpenF1Live(transport)),
+            new ClubTimingViewModel(new OpenClubTiming(transport)));
         var window = new MainWindow(workbench, storage);
         MainWindow = window;
         window.Show();

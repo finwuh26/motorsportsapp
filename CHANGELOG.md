@@ -2,7 +2,11 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Changes are recorded here before release.
 
-## 0.8.0 (unreleased)
+## 0.9.0 (unreleased)
+
+- Added account-free public motorsport timing with Open Live Timing discovery, timestamped snapshots and separately labelled provider demos.
+
+## 0.8.0 (preview)
 
 - Added the free Weekend guide with local and UTC start times, a link to Formula 1's free browser leaderboard, and a handoff to completed OpenF1 sessions.
 - Added an iCalendar export for confirmed start times.
