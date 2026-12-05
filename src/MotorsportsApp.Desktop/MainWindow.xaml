@@ -462,7 +462,7 @@
                         <Button Content="Remove copy…" Click="DeleteSavedClick" IsEnabled="{Binding CanOpenSaved}" Margin="7,0,0,0"/>
                     </StackPanel>
                     <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
-                        <DataGrid ItemsSource="{Binding SavedSessions}" SelectedItem="{Binding SelectedSavedSession, Mode=TwoWay}"
+                        <DataGrid x:Name="SavedSessionGrid" ItemsSource="{Binding SavedSessions}" SelectedItem="{Binding SelectedSavedSession, Mode=TwoWay}"
                                   AutomationProperties.Name="Saved sessions library">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="SESSION" Binding="{Binding Title}" Width="3*"/>

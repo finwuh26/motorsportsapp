@@ -2,7 +2,12 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Changes are recorded here before release.
 
-## 0.5.0 (unreleased)
+## 0.5.1 (unreleased)
+
+- Fixed low-contrast text on selected table rows when focus moves to another control.
+- Added a Windows smoke check for selected row text contrast.
+
+## 0.5.0 (preview)
 
 - Added a Saved workspace with offline OpenF1 sessions, replay position, loaded traces and bookmarks. Explicit saves survive API cache eviction.
 - Added lap-start and race-control jumps, lap stepping shortcuts and named replay bookmarks.

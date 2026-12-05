@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -73,13 +74,15 @@ internal static class DesktopSmoke
                 if (i == WorkbenchViewModel.LiveWorkspace &&
                     (timeline.IsVisible || model.Live.CanStart || model.Live.Timing.Length > 0 || model.Live.Connection != "Disconnected"))
                     throw new InvalidOperationException("The live workspace showed replay controls or initiated a connection.");
+                if (i == WorkbenchViewModel.SavedWorkspace)
+                    VerifySavedSelection(window);
                 Capture(window, Path.Combine(folder, tabs[i] + ".png"));
             }
             if (bindingErrors.GetStringBuilder().Length > 0)
                 throw new InvalidOperationException(bindingErrors.ToString());
             using var process = Process.GetCurrentProcess();
             File.WriteAllText(Path.Combine(folder, "desktop-smoke.txt"),
-                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, eight workspaces, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after eight workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
+                FormattableString.Invariant($"Demo, analysis, offline restore, bookmarks, eight workspaces, selection contrast, live isolation and timer passed.\nFirst layout: {firstLayout:0.0} ms\nWorking set after eight workspaces: {process.WorkingSet64 / 1048576d:0.0} MiB\n"));
             return 0;
         }
         catch (Exception error)
@@ -88,6 +91,45 @@ internal static class DesktopSmoke
             return 1;
         }
         finally { PresentationTraceSources.DataBindingSource.Listeners.Remove(listener); }
+    }
+
+    private static void VerifySavedSelection(MainWindow window)
+    {
+        var grid = (DataGrid)window.FindName("SavedSessionGrid");
+        if (grid.ItemContainerGenerator.ContainerFromItem(grid.SelectedItem) is not DataGridRow row ||
+            !row.IsSelected ||
+            FindVisual<DataGridCell>(row) is not { IsSelected: true } cell ||
+            FindVisual<TextBlock>(cell) is not { Foreground: SolidColorBrush foreground } ||
+            cell.Background is not SolidColorBrush background ||
+            ContrastRatio(foreground.Color, background.Color) < 4.5)
+            throw new InvalidOperationException("Saved session text did not meet normal text contrast when selected.");
+    }
+
+    private static T? FindVisual<T>(DependencyObject element) where T : DependencyObject
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
+        {
+            var child = VisualTreeHelper.GetChild(element, index);
+            if ((child as T ?? FindVisual<T>(child)) is { } match)
+                return match;
+        }
+        return null;
+    }
+
+    private static double ContrastRatio(Color foreground, Color background)
+    {
+        static double Linearize(byte component)
+        {
+            var value = component / 255d;
+            return value <= .04045 ? value / 12.92 : Math.Pow((value + .055) / 1.055, 2.4);
+        }
+
+        static double Luminance(Color color) =>
+            .2126 * Linearize(color.R) + .7152 * Linearize(color.G) + .0722 * Linearize(color.B);
+
+        var first = Luminance(foreground);
+        var second = Luminance(background);
+        return (Math.Max(first, second) + .05) / (Math.Min(first, second) + .05);
     }
 
     private static void Capture(FrameworkElement element, string path)
