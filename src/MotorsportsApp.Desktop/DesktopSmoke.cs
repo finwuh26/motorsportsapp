@@ -146,6 +146,7 @@ internal static class DesktopSmoke
                     await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
                     await VerifySimLoopback(model);
                     model.Sim.SimStatus = "CI protocol fixture · synthetic game packet";
+                    await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
                     Capture(window, Path.Combine(folder, "sim-telemetry.png"));
                     liveModes.SelectedIndex = 0;
                     await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
