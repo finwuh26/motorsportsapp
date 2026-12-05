@@ -1,29 +1,27 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-
-  <ItemGroup>
-    <ProjectReference Include="..\MotorsportsApp.Core\MotorsportsApp.Core.csproj" />
-    <ProjectReference Include="..\MotorsportsApp.Models\MotorsportsApp.Models.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
-    <PackageReference Include="LiveChartsCore.SkiaSharpView.WPF" Version="2.0.0-rc6.1" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.2" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.2" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.2" />
-    <PackageReference Include="SkiaSharp.Views.WPF" Version="3.119.2" />
-  </ItemGroup>
-
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationIcon>Assets/Workbench.ico</ApplicationIcon>
+    <AssemblyName>MotorsportsWorkbench</AssemblyName>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <Description>Live timing and historical motorsport telemetry for Windows.</Description>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BuildPortable)' == 'true'">
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <NuGetLockFilePath>packages.portable.lock.json</NuGetLockFilePath>
   </PropertyGroup>
-
+  <ItemGroup>
+    <ProjectReference Include="../MotorsportsApp.Core/MotorsportsApp.Core.csproj" />
+    <Resource Include="Assets/Workbench.ico" />
+    <Content Include="../../LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
+  </ItemGroup>
 </Project>

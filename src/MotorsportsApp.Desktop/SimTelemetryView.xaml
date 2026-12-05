@@ -1,0 +1,60 @@
+<UserControl x:Class="MotorsportsApp.Desktop.SimTelemetryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:MotorsportsApp.Desktop">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Local gameplay telemetry" Style="{StaticResource Caption}"/>
+                <TextBlock Text="F1 25 / 2026 Season Pack · game data" Style="{StaticResource Meta}" Foreground="{StaticResource Accent}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="UDP port" Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                <TextBox Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}" Width="64" MaxLength="5"
+                         IsEnabled="{Binding CanStart}" AutomationProperties.Name="Local UDP port"
+                         Background="{StaticResource Raised}" Foreground="{StaticResource Text}"
+                         BorderBrush="{StaticResource Border}" Padding="5,4" VerticalContentAlignment="Center"/>
+                <Button Content="Listen locally" Click="ListenClick" IsEnabled="{Binding CanStart}"
+                        Style="{StaticResource Primary}" Margin="7,0,0,0"/>
+                <Button Content="Stop" Command="{Binding StopCommand}" IsEnabled="{Binding Listening}" Margin="7,0,0,0"/>
+                <Button Content="Export CSV" Click="ExportClick" IsEnabled="{Binding CanExport}" Margin="7,0,0,0"/>
+            </StackPanel>
+        </Grid>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding ExportStatus}" Style="{StaticResource Meta}" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock Text="{Binding SimStatus}" Style="{StaticResource Meta}" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+            <TextBlock Text="In the game, enable UDP, set the address to 127.0.0.1 and use the port above. Leave broadcast off."
+                       Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
+        <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="12">
+            <DockPanel>
+                <UniformGrid DockPanel.Dock="Top" Columns="5" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="SPEED (KM/H)" Style="{StaticResource Meta}"/>
+                        <TextBlock Text="{Binding Frame.Speed, FallbackValue=—}" FontSize="24"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="THROTTLE" Style="{StaticResource Meta}"/>
+                        <TextBlock Text="{Binding Frame.Throttle, StringFormat={}{0:P0}, FallbackValue=—}" FontSize="24"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="BRAKE" Style="{StaticResource Meta}"/>
+                        <TextBlock Text="{Binding Frame.Brake, StringFormat={}{0:P0}, FallbackValue=—}" FontSize="24"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="GEAR" Style="{StaticResource Meta}"/>
+                        <TextBlock Text="{Binding Frame.GearLabel, FallbackValue=—}" FontSize="24"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="RPM" Style="{StaticResource Meta}"/>
+                        <TextBlock Text="{Binding Frame.Rpm, FallbackValue=—}" FontSize="24"/>
+                    </StackPanel>
+                </UniformGrid>
+                <local:SimTelemetryPlot Samples="{Binding Samples}" AutomationProperties.Name="Recent game speed, throttle and brake traces"/>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</UserControl>

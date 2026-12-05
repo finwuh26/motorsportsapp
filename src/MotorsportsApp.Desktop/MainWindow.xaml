@@ -1,169 +1,522 @@
-﻿<Window x:Class="MotorsportsApp.Desktop.MainWindow"
+<Window x:Class="MotorsportsApp.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:MotorsportsApp.Desktop"
-        mc:Ignorable="d"
-        Title="F1 Live Timing &amp; Analytics" 
-        Height="900" 
-        Width="1600"
-        Background="#1E1E1E"
-        WindowStartupLocation="CenterScreen">
-    
-    <Window.Resources>
-        <!-- Dark Theme Colors -->
-        <SolidColorBrush x:Key="BackgroundBrush" Color="#1E1E1E"/>
-        <SolidColorBrush x:Key="SurfaceBrush" Color="#252526"/>
-        <SolidColorBrush x:Key="AccentBrush" Color="#E10600"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="SecondaryTextBrush" Color="#CCCCCC"/>
-        
-        <!-- Styles -->
-        <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-        </Style>
-        
-        <Style x:Key="TitleStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="24"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-            <Setter Property="Margin" Value="0,0,0,20"/>
-        </Style>
-        
-        <Style x:Key="SectionStyle" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
-            <Setter Property="Padding" Value="20"/>
-            <Setter Property="Margin" Value="10"/>
-            <Setter Property="CornerRadius" Value="8"/>
-        </Style>
-    </Window.Resources>
-    
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="{x:Static local:WorkbenchBrand.Name}" Icon="Assets/Workbench.ico"
+        Width="1360" Height="850" MinWidth="960" MinHeight="650"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Canvas}" Foreground="{StaticResource Text}"
+        FontFamily="Segoe UI" FontSize="13" WindowStyle="None" SnapsToDevicePixels="True"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="39" ResizeBorderThickness="6" GlassFrameThickness="0"
+                            CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.InputBindings>
+        <KeyBinding Key="P" Modifiers="Control" Command="{Binding TogglePlaybackCommand}"/>
+        <KeyBinding Key="D" Modifiers="Control" Command="{Binding ShowDemoCommand}"/>
+        <KeyBinding Key="D1" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="0"/>
+        <KeyBinding Key="D2" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="1"/>
+        <KeyBinding Key="D3" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="2"/>
+        <KeyBinding Key="D4" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="3"/>
+        <KeyBinding Key="D5" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="4"/>
+        <KeyBinding Key="D6" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="5"/>
+        <KeyBinding Key="D7" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="6"/>
+        <KeyBinding Key="D8" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="7"/>
+        <KeyBinding Key="D9" Modifiers="Control" Command="{x:Static local:MainWindow.SwitchWorkspace}" CommandParameter="8"/>
+        <KeyBinding Key="PageUp" Modifiers="Control" Command="{Binding JumpLapCommand}" CommandParameter="previous"/>
+        <KeyBinding Key="PageDown" Modifiers="Control" Command="{Binding JumpLapCommand}" CommandParameter="next"/>
+        <KeyBinding Key="Escape" Command="{x:Static local:MainWindow.CancelRequest}"/>
+    </Window.InputBindings>
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="40"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        
-        <!-- Header -->
-        <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" Padding="20" BorderBrush="{StaticResource AccentBrush}" BorderThickness="0,0,0,3">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="{Binding Title}" Style="{StaticResource TitleStyle}"/>
-                    <TextBlock Text="{Binding CurrentSession.RaceName, FallbackValue='No Active Session'}" 
-                               FontSize="16" 
-                               Foreground="{StaticResource SecondaryTextBrush}"/>
+
+        <Border Background="#191E21" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="15,0,0,0">
+                    <Image Width="22" Height="22" Source="Assets/Workbench.ico" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="{x:Static local:WorkbenchBrand.Name}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="{x:Static local:WorkbenchBrand.Version}" Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                 </StackPanel>
-                
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding CurrentSession.Circuit.CircuitName, FallbackValue=''}" 
-                               FontSize="14" 
-                               HorizontalAlignment="Right"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Content="−" Click="MinimizeClick" Style="{StaticResource Chrome}" AutomationProperties.Name="Minimize"/>
+                    <Button x:Name="MaximizeButton" Content="□" Click="MaximizeClick" Style="{StaticResource Chrome}" AutomationProperties.Name="Maximize or restore"/>
+                    <Button Content="×" Click="CloseClick" Style="{StaticResource Chrome}" AutomationProperties.Name="Close"/>
                 </StackPanel>
+                <Button DockPanel.Dock="Right" Content="Options ▾" Click="OptionsClick" Margin="0,4,10,4"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Workbench options">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Show timing side panel" IsCheckable="True" IsChecked="{Binding ShowControl, Mode=TwoWay}"/>
+                            <MenuItem Header="Save offline copy" Command="{Binding SaveCurrentCommand}" IsEnabled="{Binding IsIdle}"/>
+                            <MenuItem Header="Minimize to system tray" IsCheckable="True" IsChecked="{Binding MinimizeToTray, Mode=TwoWay}"/>
+                            <Separator/>
+                            <MenuItem Header="Keyboard shortcuts and data sources" Click="HelpClick"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="24,16,24,13" Visibility="{Binding IsArchiveWorkspace, Converter={StaticResource VisibleWhen}}">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel>
+                <TextBlock Text="{Binding Source}" Style="{StaticResource Meta}" Foreground="{StaticResource Accent}"/>
+                <TextBlock Text="{Binding CircuitName}" FontSize="32" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding SessionLabel}" Foreground="{StaticResource Muted}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                <Button Content="Offline demo" Command="{Binding ShowDemoCommand}" IsEnabled="{Binding IsIdle}" Margin="0,0,6,0"/>
+                <ComboBox ItemsSource="{Binding ArchiveYears}" SelectedItem="{Binding ArchiveYear}" Width="75"
+                          AutomationProperties.Name="Archive season" Margin="0,0,6,0" IsEnabled="{Binding IsIdle}"/>
+                <Button Content="Find sessions" Command="{Binding FindSessionsCommand}" IsEnabled="{Binding IsIdle}"/>
+            </StackPanel>
+            <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,13,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <ComboBox ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}" DisplayMemberPath="DisplayName" Tag="Find sessions to choose an archive"
+                          IsEnabled="{Binding IsIdle}" AutomationProperties.Name="Completed OpenF1 sessions"
+                          HorizontalAlignment="Stretch"/>
+                <Button Grid.Column="1" Content="Open archive" Command="{Binding OpenArchiveCommand}" IsEnabled="{Binding CanOpenArchive}" Margin="6,0,0,0"/>
+                <Button Grid.Column="2" Content="Export ▾" Click="ExportMenuClick" Margin="6,0,0,0" AutomationProperties.Name="Export data">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Timing frame (.csv)" Click="TimingExportClick"/>
+                            <MenuItem Header="Selected telemetry (.csv)" Click="TelemetryExportClick"/>
+                            <MenuItem Header="Aligned lap delta (.csv)" Click="DeltaExportClick"/>
+                            <MenuItem Header="Filtered lap pace (.csv)" Click="PaceExportClick"/>
+                            <MenuItem Header="Paired pit cycles (.csv)" Click="PitCycleExportClick"/>
+                            <MenuItem Header="Filtered race timeline (.csv)" Click="TimelineExportClick"/>
+                            <MenuItem Header="Session and traces (.json)" Click="JsonExportClick"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+            </Grid>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Margin="24,16,24,13" Visibility="{Binding IsLiveWorkspace, Converter={StaticResource VisibleWhen}}">
+            <TextBlock Text="RACE WEEKEND" Style="{StaticResource Meta}" Foreground="{StaticResource Accent}"/>
+            <TextBlock Text="Live sessions" FontSize="32" FontWeight="SemiBold"/>
+            <TextBlock Text="Weekend schedule, official timing and OpenF1 data"
+                       Foreground="{StaticResource Muted}"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Margin="24,16,24,13" Visibility="{Binding IsSavedWorkspace, Converter={StaticResource VisibleWhen}}">
+            <TextBlock Text="LOCAL LIBRARY" Style="{StaticResource Meta}" Foreground="{StaticResource Accent}"/>
+            <TextBlock Text="Saved sessions" FontSize="32" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding SavedUsage}" Foreground="{StaticResource Muted}"/>
+        </StackPanel>
+
+        <TabControl Grid.Row="2" SelectedIndex="{Binding Workspace, Mode=TwoWay}" Margin="24,0,24,0">
+            <TabItem Header="_Timing">
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MinWidth="540"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition x:Name="ControlColumn" Width="340" MinWidth="0"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Top" Margin="12,8">
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Session timing" Style="{StaticResource Caption}"/>
+                                    <TextBlock Text="Seconds · replay position" Style="{StaticResource Meta}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button Content="{Binding FavouritesLabel}" Command="{Binding ToggleFavouriteCommand}" ToolTip="Toggle selected driver favourite"/>
+                                    <Button Content="★ Team" Command="{Binding ToggleTeamCommand}" Margin="6,0,0,0" ToolTip="Toggle selected team favourite"/>
+                                </StackPanel>
+                            </Grid>
+                            <DataGrid ItemsSource="{Binding Timing}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}" AutomationProperties.Name="Timing leaderboard">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="POS" Binding="{Binding Rank}" Width="45"/>
+                                    <DataGridTemplateColumn Header="DRIVER" Width="1.5*" MinWidth="80">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="★" Foreground="{StaticResource Accent}" Margin="0,0,4,0"
+                                                               Visibility="{Binding Favourite, Converter={StaticResource VisibleWhen}}"/>
+                                                    <TextBlock Text="{Binding Driver.NameAcronym}" ToolTip="{Binding Driver.FullName}" FontWeight="Bold"/>
+                                                    <TextBlock Text="{Binding Driver.DriverNumber}" Margin="6,0,0,0" Foreground="{StaticResource Muted}"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="TEAM" Width="2*" MinWidth="90">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Driver.TeamName}" ToolTip="{Binding Driver.TeamName}"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="GAP" Binding="{Binding Gap, TargetNullValue=—}" Width="70"/>
+                                    <DataGridTextColumn Header="INT" Binding="{Binding Interval, TargetNullValue=—}" Width="70"/>
+                                    <DataGridTextColumn Header="LAST" Binding="{Binding Last}" Width="66" ElementStyle="{StaticResource TimingNumber}"/>
+                                    <DataGridTextColumn Header="S1" Binding="{Binding S1}" Width="54" ElementStyle="{StaticResource TimingNumber}"/>
+                                    <DataGridTextColumn Header="S2" Binding="{Binding S2}" Width="54" ElementStyle="{StaticResource TimingNumber}"/>
+                                    <DataGridTextColumn Header="S3" Binding="{Binding S3}" Width="54" ElementStyle="{StaticResource TimingNumber}"/>
+                                    <DataGridTextColumn Header="TYRE" Binding="{Binding Compound, TargetNullValue=—}" Width="84"/>
+                                    <DataGridTextColumn Header="AGE" Binding="{Binding TyreAge, TargetNullValue=—}" Width="44"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                    <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="{StaticResource Canvas}"
+                                  ResizeBehavior="PreviousAndNext" KeyboardIncrement="12" AutomationProperties.Name="Resize timing side panel"
+                                  Visibility="{Binding ShowControl, Converter={StaticResource VisibleWhen}}" DragCompleted="SidebarResized"/>
+                    <Border Grid.Column="2" x:Name="ControlPanel" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}"
+                            BorderThickness="1" Visibility="{Binding ShowControl, Converter={StaticResource VisibleWhen}}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Padding="12" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
+                                <StackPanel>
+                                    <TextBlock Text="Track conditions" Style="{StaticResource Caption}"/>
+                                    <TextBlock Text="{Binding WeatherSummary}" Foreground="{StaticResource Cool}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Expander DockPanel.Dock="Top" Header="Replay navigation" IsExpanded="True"
+                                      Foreground="{StaticResource Text}" Padding="6,0" Margin="12,7,12,4">
+                                <StackPanel Margin="0,6,0,0">
+                                    <DockPanel Margin="0,0,0,4">
+                                        <Button DockPanel.Dock="Right" Content="Jump" Padding="7,2" Margin="4,0,0,0"
+                                                Command="{Binding JumpCueCommand}" CommandParameter="{Binding SelectedEventCue}"
+                                                AutomationProperties.Name="Jump to selected race-control event"/>
+                                        <ComboBox ItemsSource="{Binding EventCues}" SelectedItem="{Binding SelectedEventCue}" DisplayMemberPath="DisplayName"
+                                                  Tag="Race-control events" AutomationProperties.Name="Replay race-control events" />
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,4">
+                                        <Button DockPanel.Dock="Right" Content="Jump" Padding="7,2" Margin="4,0,0,0"
+                                                Command="{Binding JumpCueCommand}" CommandParameter="{Binding SelectedLapCue}"
+                                                AutomationProperties.Name="Jump to selected lap"/>
+                                        <ComboBox ItemsSource="{Binding LapCues}" SelectedItem="{Binding SelectedLapCue}" DisplayMemberPath="DisplayName"
+                                                  Tag="{Binding NavigationDriver, StringFormat={}{0} lap starts}" AutomationProperties.Name="Replay lap starts" />
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,4">
+                                        <Button DockPanel.Dock="Right" Content="Add" Padding="7,2" Margin="4,0,0,0" Command="{Binding AddBookmarkCommand}"
+                                                AutomationProperties.Name="Add replay bookmark"/>
+                                        <TextBox Text="{Binding BookmarkLabel, UpdateSourceTrigger=PropertyChanged}" MaxLength="72" Padding="7,4"
+                                                 Background="{StaticResource Raised}" Foreground="{StaticResource Text}" BorderBrush="{StaticResource Border}"
+                                                 ToolTip="Optional name for the current replay timestamp" AutomationProperties.Name="Bookmark name"/>
+                                    </DockPanel>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="×" Padding="7,2" Margin="4,0,0,0" Command="{Binding RemoveBookmarkCommand}"
+                                                IsEnabled="{Binding HasBookmark}" AutomationProperties.Name="Remove selected replay bookmark"/>
+                                        <Button DockPanel.Dock="Right" Content="Jump" Padding="7,2" Margin="4,0,0,0" Command="{Binding JumpBookmarkCommand}"
+                                                IsEnabled="{Binding HasBookmark}" AutomationProperties.Name="Jump to selected bookmark"/>
+                                        <ComboBox ItemsSource="{Binding Bookmarks}" SelectedItem="{Binding SelectedBookmark}" DisplayMemberPath="DisplayName"
+                                                  Tag="Replay bookmarks" AutomationProperties.Name="Replay bookmarks"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Expander>
+                            <TextBlock DockPanel.Dock="Top" Text="Race control" Style="{StaticResource Caption}" Margin="12,10,12,7"/>
+                            <ListBox ItemsSource="{Binding Messages}" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Text}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Race control messages">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="8,6" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Date.UtcDateTime, StringFormat={}{0:HH:mm:ss} UTC}" Style="{StaticResource Meta}"/>
+                                                    <TextBlock Text="{Binding Flag, TargetNullValue=NOTICE}" Foreground="{StaticResource Accent}" Margin="10,0,0,0"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Te_lemetry">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                    <WrapPanel Margin="0,0,0,10">
+                        <TextBlock Text="A" Foreground="{StaticResource Accent}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox ItemsSource="{Binding Drivers}" SelectedItem="{Binding DriverA}" DisplayMemberPath="Label" Width="99" AutomationProperties.Name="Driver A" Margin="0,0,5,0"/>
+                        <ComboBox ItemsSource="{Binding LapsA}" SelectedItem="{Binding LapA}" DisplayMemberPath="Label" Width="153" AutomationProperties.Name="Lap A" Margin="0,0,10,0"/>
+                        <TextBlock Text="B" Foreground="{StaticResource Cool}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox ItemsSource="{Binding Drivers}" SelectedItem="{Binding DriverB}" DisplayMemberPath="Label" Width="99" AutomationProperties.Name="Driver B" Margin="0,0,5,0"/>
+                        <ComboBox ItemsSource="{Binding LapsB}" SelectedItem="{Binding LapB}" DisplayMemberPath="Label" Width="153" AutomationProperties.Name="Lap B" Margin="0,0,10,0"/>
+                        <Button Content="Compare laps" Command="{Binding CompareCommand}" Style="{StaticResource Primary}" IsEnabled="{Binding IsIdle}"/>
+                        <CheckBox Content="Align by progress" IsChecked="{Binding AlignProgress}" IsEnabled="{Binding CanAlign}"
+                                  ToolTip="{Binding ComparisonNote}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    </WrapPanel>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="2.2*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Margin="12,10,10,0">
+                                    <TextBlock>
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                                <Setter Property="Text" Value="Car channels · elapsed seconds"/>
+                                                <Style.Triggers>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding CanAlign}" Value="True"/>
+                                                            <Condition Binding="{Binding AlignProgress}" Value="True"/>
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Text" Value="Car channels · estimated lap progress"/>
+                                                    </MultiDataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding ComparisonNote}" Style="{StaticResource Meta}" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding ComparisonNote}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <local:TracePlot x:Name="TelemetryChart" TraceA="{Binding TraceA}" TraceB="{Binding TraceB}"
+                                                 Comparison="{Binding Comparison}" AlignProgress="{Binding AlignProgress}" Focusable="True"
+                                                 AutomationProperties.Name="Telemetry chart. Use left and right arrows to inspect the selected axis." Margin="7"/>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="GPS lap trace · A" Style="{StaticResource Caption}" Margin="12,10,10,0"/>
+                                <local:SectorStrip DockPanel.Dock="Bottom" TraceA="{Binding TraceA}" TraceB="{Binding TraceB}"
+                                                   Height="110" Margin="10,0,10,7" AutomationProperties.Name="Sector splits and mini-sector status codes"/>
+                                <local:RoutePlot Trace="{Binding TraceA}" LinkedElapsed="{Binding CursorSecondsA, ElementName=TelemetryChart, Mode=OneWay}"
+                                                 Focusable="True" Margin="6"
+                                                 AutomationProperties.Name="Circuit trace. Use left and right arrows to inspect the lap."/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+            <TabItem Header="_Strategy">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="12"/><RowDefinition Height="224"/></Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="12,10">
+                                <TextBlock Text="Tyre strategy" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="Stints by lap · full session" Style="{StaticResource Meta}"/>
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding Strategy}" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Text}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Tyre stint history">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="9,3">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Driver.Label}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <local:StintStrip Grid.Column="1" Height="26" Row="{Binding}"
+                                                             LapCount="{Binding DataContext.StrategyLaps, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                             ToolTip="{Binding Summary}" AutomationProperties.Name="{Binding Summary}"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="12,10">
+                                <TextBlock Text="Pit stops" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="Provider durations · seconds" Style="{StaticResource Meta}"/>
+                            </StackPanel>
+                            <DataGrid ItemsSource="{Binding PitStops}" AutomationProperties.Name="Pit stop analysis">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="CAR" Binding="{Binding DriverNumber}" Width="*"/>
+                                    <DataGridTextColumn Header="LAP" Binding="{Binding LapNumber}" Width="*"/>
+                                    <DataGridTextColumn Header="PIT / LANE" Binding="{Binding RecordedLaneDuration, StringFormat={}{0:0.000}, TargetNullValue=—}" Width="1.4*"/>
+                                    <DataGridTextColumn Header="STATIONARY" Binding="{Binding StopDuration, StringFormat={}{0:0.000}, TargetNullValue=—}" Width="1.4*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                    <local:PitCycleView Grid.Row="2" Grid.ColumnSpan="3"/>
+                </Grid>
+            </TabItem>
+            <TabItem Header="_Championship">
+                <DockPanel Margin="0,12,0,0">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <ComboBox ItemsSource="{Binding StandingsYears}" SelectedItem="{Binding StandingsYear}" Width="82" AutomationProperties.Name="Championship season"/>
+                        <CheckBox IsChecked="{Binding TeamStandings}" Content="Constructors" Margin="11,0"/>
+                        <Button Content="Load standings" Command="{Binding LoadStandingsCommand}" IsEnabled="{Binding IsIdle}"/>
+                        <Button Content="Load calendar" Command="{Binding LoadCalendarCommand}" IsEnabled="{Binding IsIdle}" Margin="6,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding HistoryCaption}" Style="{StaticResource Meta}" Margin="0,2,0,8"/>
+                    <TabControl SelectedIndex="{Binding HistoryTab}">
+                        <TabItem Header="Standings">
+                            <DataGrid ItemsSource="{Binding Standings}" AutomationProperties.Name="Championship standings">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="POS" Binding="{Binding Position}" Width="62"/>
+                                    <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="2*"/>
+                                    <DataGridTextColumn Header="CONSTRUCTOR" Binding="{Binding Team}" Width="2*"/>
+                                    <DataGridTextColumn Header="POINTS" Binding="{Binding Points}" Width="90"/>
+                                    <DataGridTextColumn Header="WINS" Binding="{Binding Wins}" Width="75"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </TabItem>
+                        <TabItem Header="Calendar">
+                            <DataGrid ItemsSource="{Binding Calendar}" AutomationProperties.Name="Season calendar">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="ROUND" Binding="{Binding Round}" Width="70"/>
+                                    <DataGridTextColumn Header="GRAND PRIX" Binding="{Binding Name}" Width="2*"/>
+                                    <DataGridTextColumn Header="CIRCUIT" Binding="{Binding Circuit}" Width="2*"/>
+                                    <DataGridTextColumn Header="DATE (UTC)" Binding="{Binding Date, StringFormat={}{0:dd MMM yyyy}}" Width="140"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </TabItem>
+                    </TabControl>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="_Pace">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                    <WrapPanel Margin="0,0,0,9">
+                        <TextBlock Text="A" Foreground="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox ItemsSource="{Binding Drivers}" SelectedItem="{Binding DriverA}" DisplayMemberPath="Label"
+                                  Width="110" AutomationProperties.Name="First pace driver" Margin="0,0,12,0"/>
+                        <TextBlock Text="B" Foreground="{StaticResource Cool}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox ItemsSource="{Binding Drivers}" SelectedItem="{Binding DriverB}" DisplayMemberPath="Label"
+                                  Width="110" AutomationProperties.Name="Second pace driver" Margin="0,0,12,0"/>
+                        <CheckBox Content="Exclude pit and opening race laps" IsChecked="{Binding ExcludePitAndOpening}"
+                                  VerticalAlignment="Center" ToolTip="Yellow flags, traffic and fuel effects remain in the recorded lap times."/>
+                    </WrapPanel>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Margin="12,10,12,4">
+                                    <TextBlock Text="Lap pace" Style="{StaticResource Caption}"/>
+                                    <TextBlock Text="{Binding PaceA.Summary}" Style="{StaticResource Meta}" Foreground="{StaticResource Accent}" Margin="0,4,0,0"/>
+                                    <TextBlock Text="{Binding PaceB.Summary}" Style="{StaticResource Meta}" Foreground="{StaticResource Cool}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <local:PacePlot SeriesA="{Binding PaceA}" SeriesB="{Binding PaceB}" Focusable="True" Margin="7"
+                                                AutomationProperties.Name="Recorded lap pace. Use left and right arrows to inspect laps."/>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Margin="12,10">
+                                    <TextBlock Text="Lap times" Style="{StaticResource Caption}"/>
+                                    <TextBlock Text="Seconds · B minus A" Style="{StaticResource Meta}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <DataGrid ItemsSource="{Binding PaceRows}" AutomationProperties.Name="Paired lap times">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="LAP" Binding="{Binding Lap}" Width="45"/>
+                                        <DataGridTextColumn Header="A" Binding="{Binding A.Seconds, StringFormat=F3, FallbackValue=—, TargetNullValue=—}" Width="*"/>
+                                        <DataGridTextColumn Header="B" Binding="{Binding B.Seconds, StringFormat=F3, FallbackValue=—, TargetNullValue=—}" Width="*"/>
+                                        <DataGridTextColumn Header="Δ" Binding="{Binding Delta, StringFormat={}{0:+0.000;-0.000;0.000}, TargetNullValue=—}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+            <TabItem Header="_Results">
+                <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1" Margin="0,12,0,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="12,10">
+                            <TextBlock Text="Session classification" Style="{StaticResource Caption}"/>
+                            <TextBlock Text="{Binding ResultCaption}" Style="{StaticResource Meta}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <DataGrid ItemsSource="{Binding Classification}" AutomationProperties.Name="Session classification and starting grid">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="FINISH" Binding="{Binding Result.Position, TargetNullValue=—, FallbackValue=—}" Width="65"/>
+                                <DataGridTextColumn Header="CAR" Binding="{Binding Driver.DriverNumber}" Width="55"/>
+                                <DataGridTextColumn Header="DRIVER" Binding="{Binding Driver.FullName, TargetNullValue=—}" Width="2*"/>
+                                <DataGridTextColumn Header="TEAM" Binding="{Binding Driver.TeamName, TargetNullValue=—}" Width="2*"/>
+                                <DataGridTextColumn Header="GRID" Binding="{Binding Grid, TargetNullValue=—}" Width="60"/>
+                                <DataGridTextColumn Header="GAIN" Binding="{Binding GainLabel}" Width="60"/>
+                                <DataGridTextColumn Header="LAPS" Binding="{Binding Result.NumberOfLaps, TargetNullValue=—, FallbackValue=—}" Width="60"/>
+                                <DataGridTemplateColumn Header="GAP" Width="108">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Result.GapDisplay, TargetNullValue=—, FallbackValue=—}"
+                                                       ToolTip="{Binding Result.GapDetail}" TextTrimming="CharacterEllipsis"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="PTS" Binding="{Binding Result.Points, TargetNullValue=—, FallbackValue=—}" Width="60"/>
+                                <DataGridTextColumn Header="STATUS" Binding="{Binding Result.Status, FallbackValue=—}" Width="105"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+            </TabItem>
+            <TabItem Header="_Live">
+                <TabControl x:Name="LiveModes" Margin="0,10,0,0">
+                    <TabItem Header="Weekend guide">
+                        <local:WeekendGuideView Margin="0,10,0,0"/>
+                    </TabItem>
+                    <TabItem Header="OpenF1 live data">
+                        <local:LiveWorkspaceView DataContext="{Binding Live}"/>
+                    </TabItem>
+                    <TabItem Header="Sim telemetry">
+                        <local:SimTelemetryView DataContext="{Binding Sim}" Margin="0,10,0,0"/>
+                    </TabItem>
+                    <TabItem Header="Public motorsport">
+                        <local:ClubTimingView DataContext="{Binding Clubs}" Margin="0,10,0,0"/>
+                    </TabItem>
+                </TabControl>
+            </TabItem>
+            <TabItem Header="Sa_ved">
+                <DockPanel Margin="0,12,0,12">
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Style="{StaticResource Meta}"
+                               TextWrapping="Wrap" Margin="0,9,0,0" AutomationProperties.LiveSetting="Polite"/>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="Save current session" Style="{StaticResource Primary}" Command="{Binding SaveCurrentCommand}" IsEnabled="{Binding IsIdle}"
+                                ToolTip="Update the offline copy with the current cursor, bookmarks and loaded traces"/>
+                        <Button Content="Open offline" Command="{Binding OpenSavedCommand}" IsEnabled="{Binding CanOpenSaved}" Margin="7,0,0,0"/>
+                        <Button Content="Refresh" Command="{Binding RefreshSavedCommand}" IsEnabled="{Binding IsIdle}" Margin="7,0,0,0"/>
+                        <Button Content="Remove copy…" Click="DeleteSavedClick" IsEnabled="{Binding CanOpenSaved}" Margin="7,0,0,0"/>
+                    </StackPanel>
+                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                        <DataGrid x:Name="SavedSessionGrid" ItemsSource="{Binding SavedSessions}" SelectedItem="{Binding SelectedSavedSession, Mode=TwoWay}"
+                                  AutomationProperties.Name="Saved sessions library">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="SESSION" Binding="{Binding Title}" Width="3*"/>
+                                <DataGridTextColumn Header="SOURCE" Binding="{Binding Source}" Width="1.5*"/>
+                                <DataGridTextColumn Header="SESSION DATE" Binding="{Binding SessionDate, StringFormat={}{0:dd MMM yyyy}}" Width="135"/>
+                                <DataGridTextColumn Header="SAVED (UTC)" Binding="{Binding SavedAt.UtcDateTime, StringFormat={}{0:dd MMM yyyy HH:mm}}" Width="173"/>
+                                <DataGridTextColumn Header="SIZE" Binding="{Binding Size}" Width="85"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Timeli_ne">
+                <local:RaceTimelineView Margin="0,12,0,0"/>
+            </TabItem>
+        </TabControl>
+
+        <Border Grid.Row="3" Visibility="{Binding IsArchiveWorkspace, Converter={StaticResource VisibleWhen}}" Background="#191E21" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Margin="0,12,0,0">
+            <Grid Margin="24,8,24,7">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Button Content="{Binding PlaybackLabel}" Style="{StaticResource Primary}" Command="{Binding TogglePlaybackCommand}"
+                        IsEnabled="{Binding IsIdle}" Width="76" ToolTip="Play or pause replay (Ctrl+P)"/>
+                <Slider x:Name="ReplaySlider" Grid.Column="1" Minimum="0" Maximum="{Binding Duration}" Value="{Binding Cursor, Mode=TwoWay}"
+                        VerticalAlignment="Center" Margin="12,0" SmallChange="1" LargeChange="15" IsMoveToPointEnabled="True"
+                        AutomationProperties.Name="Replay timeline"/>
+                <TextBlock Grid.Column="2" Text="{Binding Clock}" Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <ComboBox Grid.Column="3" ItemsSource="{Binding PlaybackRates}" SelectedItem="{Binding PlaybackRate}" Width="73"
+                          AutomationProperties.Name="Replay speed multiplier">
+                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding StringFormat={}{0}×}"/></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock x:Name="StatusLine" Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding Status}" Style="{StaticResource Meta}"
+                           AutomationProperties.LiveSetting="Polite" ToolTip="{Binding Status}" TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/>
+                <Button Grid.Row="1" Grid.Column="3" Content="Cancel" Click="CancelClick" Padding="6,1" MinHeight="0"
+                        Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}"/>
             </Grid>
         </Border>
-        
-        <!-- Main Content -->
-        <Grid Grid.Row="1" Margin="10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="300"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            
-            <!-- Left Panel - Upcoming Races -->
-            <Border Grid.Column="0" Style="{StaticResource SectionStyle}">
-                <StackPanel>
-                    <TextBlock Text="Upcoming Races" FontSize="18" FontWeight="Bold" Margin="0,0,0,10"/>
-                    
-                    <ListView ItemsSource="{Binding UpcomingRaces}" 
-                              Background="Transparent"
-                              BorderThickness="0"
-                              Foreground="{StaticResource TextBrush}">
-                        <ListView.ItemTemplate>
-                            <DataTemplate>
-                                <Border Background="#2D2D30" Padding="10" Margin="0,0,0,5" CornerRadius="4">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding RaceName}" 
-                                                   FontWeight="Bold" 
-                                                   FontSize="14"/>
-                                        <TextBlock Text="{Binding Circuit.CircuitName}" 
-                                                   FontSize="12" 
-                                                   Foreground="{StaticResource SecondaryTextBrush}"/>
-                                        <TextBlock Text="{Binding SessionDate, StringFormat='MMM dd, yyyy'}" 
-                                                   FontSize="11" 
-                                                   Foreground="{StaticResource SecondaryTextBrush}"/>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-                </StackPanel>
-            </Border>
-            
-            <!-- Right Panel - Drivers -->
-            <Border Grid.Column="1" Style="{StaticResource SectionStyle}">
-                <StackPanel>
-                    <TextBlock Text="Current Season Drivers" FontSize="18" FontWeight="Bold" Margin="0,0,0,10"/>
-                    
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        
-                        <ProgressBar Grid.Row="0" 
-                                     IsIndeterminate="{Binding IsLoading}" 
-                                     Height="4" 
-                                     Margin="0,0,0,10"
-                                     Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                        
-                        <ListView Grid.Row="1"
-                                  ItemsSource="{Binding Drivers}" 
-                                  Background="Transparent"
-                                  BorderThickness="0">
-                            <ListView.View>
-                                <GridView>
-                                    <GridViewColumn Header="Number" Width="80">
-                                        <GridViewColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding PermanentNumber}" 
-                                                           FontWeight="Bold"
-                                                           Foreground="{StaticResource AccentBrush}"/>
-                                            </DataTemplate>
-                                        </GridViewColumn.CellTemplate>
-                                    </GridViewColumn>
-                                    <GridViewColumn Header="Code" Width="80">
-                                        <GridViewColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding Code}" FontWeight="Bold"/>
-                                            </DataTemplate>
-                                        </GridViewColumn.CellTemplate>
-                                    </GridViewColumn>
-                                    <GridViewColumn Header="Name" Width="250">
-                                        <GridViewColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding FullName}"/>
-                                            </DataTemplate>
-                                        </GridViewColumn.CellTemplate>
-                                    </GridViewColumn>
-                                    <GridViewColumn Header="Nationality" Width="150">
-                                        <GridViewColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding Nationality}"/>
-                                            </DataTemplate>
-                                        </GridViewColumn.CellTemplate>
-                                    </GridViewColumn>
-                                </GridView>
-                            </ListView.View>
-                        </ListView>
-                    </Grid>
-                </StackPanel>
-            </Border>
-        </Grid>
     </Grid>
 </Window>

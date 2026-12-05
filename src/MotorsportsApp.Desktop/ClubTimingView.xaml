@@ -1,0 +1,50 @@
+<UserControl x:Class="MotorsportsApp.Desktop.ClubTimingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Button Content="Find sessions" Command="{Binding FindCommand}" IsEnabled="{Binding IsIdle}"/>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Listings}" SelectedItem="{Binding Selected}" DisplayMemberPath="Label"
+                      IsEnabled="{Binding IsIdle}" Tag="Choose a public timing page" Margin="7,0"
+                      AutomationProperties.Name="Public motorsport session"/>
+            <CheckBox Grid.Column="2" Content="Include demos" IsChecked="{Binding IncludeDemos}" IsEnabled="{Binding IsIdle}"
+                      Foreground="{StaticResource Text}" VerticalAlignment="Center" Margin="2,0,12,0"/>
+            <Button Grid.Column="3" Content="{Binding FollowLabel}" Command="{Binding FollowCommand}"
+                    IsEnabled="{Binding CanFollow}" Style="{StaticResource Primary}"/>
+            <Button Grid.Column="4" Content="Stop" Command="{Binding StopCommand}" Margin="7,0,0,0"/>
+        </Grid>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,9,0,0">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Selected.Schedule}" Style="{StaticResource Meta}"/>
+            <TextBlock Text="{Binding Notice}" Style="{StaticResource Meta}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+        <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="12,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Source}" Style="{StaticResource Meta}" Foreground="{StaticResource Accent}"/>
+                        <TextBlock Text="{Binding Active.Title, FallbackValue='Public motorsport timing'}" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="{Binding Snapshot.Run}" Style="{StaticResource Meta}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Snapshot.Flag, FallbackValue=—}" HorizontalAlignment="Right"/>
+                        <TextBlock Text="{Binding Updated}" Style="{StaticResource Meta}"/>
+                    </StackPanel>
+                </Grid>
+                <DataGrid ItemsSource="{Binding Snapshot.Drivers}" AutomationProperties.Name="Public race timing leaderboard">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="POS" Binding="{Binding Position, TargetNullValue=—}" Width="58"/>
+                        <DataGridTextColumn Header="CAR" Binding="{Binding Number}" Width="86"/>
+                        <DataGridTextColumn Header="CLASS" Binding="{Binding Class}" Width="1.5*"/>
+                        <DataGridTextColumn Header="LAPS" Binding="{Binding Laps, TargetNullValue=—}" Width="64"/>
+                        <DataGridTextColumn Header="LAST" Binding="{Binding Last}" Width="*"/>
+                        <DataGridTextColumn Header="BEST" Binding="{Binding Best}" Width="*"/>
+                        <DataGridTextColumn Header="GAP" Binding="{Binding Gap}" Width="*"/>
+                        <DataGridTextColumn Header="INTERVAL" Binding="{Binding Interval}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</UserControl>

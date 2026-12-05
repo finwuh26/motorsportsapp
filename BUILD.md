@@ -1,77 +1,25 @@
-# Build and Run Scripts
+# Installation and builds
 
-> **New to this project?** Check out [QUICKSTART.md](QUICKSTART.md) for a complete beginner-friendly guide!
+## Install on Windows
 
----
+Use Windows x64. Supported editions follow the [.NET 10 Windows support matrix](https://learn.microsoft.com/en-us/dotnet/core/install/windows#supported-versions), including supported Windows 11 builds and applicable Windows 10 LTSC or Enterprise releases. Regular Windows 10 Home and Pro installations are outside the target support matrix. ARM64 and 32-bit builds have not been validated.
 
-## Windows
+- **Installer.** Run `MotorsportsWorkbench-Setup-0.9.0-win-x64.exe`. Setup installs only for the current user, adds a Start menu shortcut and registers the uninstall entry. Close the application, including any tray instance, before reinstalling.
+- **Portable.** Extract the portable download and run `MotorsportsWorkbench.exe`. The app contains the desktop runtime. Keep the accompanying license with the app when sharing it.
+- **Uninstall.** Select **Motorsports Workbench** in Windows **Installed apps** or run `Uninstall.exe` from its installation folder. Preferences, cached feeds and local diagnostics are kept under `%LOCALAPPDATA%\MotorsportsWorkbench`. Close the app and delete that folder to remove those files.
 
-### Build
-```batch
-build.bat
-```
+Development packages are unsigned. When checking a CI download, use `Get-FileHash .\MotorsportsWorkbench-Setup-0.9.0-win-x64.exe -Algorithm SHA256` and compare it with the installer hash from the same run.
 
-### Run
-```batch
-run.bat
-```
+## Build from source
 
-### Publish
-```batch
-publish.bat
-```
+Install the .NET SDK version in [global.json](global.json). Check [the .NET downloads page](https://dotnet.microsoft.com/download/dotnet/10.0) for an installer.
 
-## Linux and macOS
+| Command | Effect |
+| --- | --- |
+| `build.bat` or `bash build.sh` | Locked restore and Release build |
+| `run.bat` | Build and launch the desktop app on Windows |
+| `publish.bat` | Build the portable Windows x64 executable into `artifacts/portable` |
+| `bash publish.sh` | Cross-publish the portable executable, and also build the installer when NSIS is on PATH |
+| `dotnet test tests/MotorsportsApp.Tests -c Release` | Run offline tests on the available OS |
 
-The application is a Windows WPF desktop app and can only run on Windows. However, the scripts below allow you to build the class libraries and verify the code compiles.
-
-### Build
-```bash
-./build.sh
-```
-
-### Run
-```bash
-./run.sh    # Will show a message that the app requires Windows
-```
-
-### Publish
-```bash
-./publish.sh    # Creates Windows executable
-```
-
-## Configuration
-
-The application uses the following configuration:
-- **Database**: SQLite (`motorsports.db`) - automatically created on first run
-- **Cache**: In-memory cache for API responses
-- **APIs**: Multiple F1 data sources with automatic fallback
-  - Ergast API (primary for historical data)
-  - OpenF1 API (primary for live sessions)
-
-## Environment Variables
-
-No environment variables or API keys required - all APIs are free and open!
-
-## Development
-
-### Hot Reload
-WPF supports hot reload for XAML changes:
-```bash
-dotnet watch run --project src/MotorsportsApp.Desktop
-```
-
-### Database Migrations
-```bash
-# Create migration
-dotnet ef migrations add MigrationName --project src/MotorsportsApp.Data
-
-# Apply migrations
-dotnet ef database update --project src/MotorsportsApp.Data
-
-# Remove last migration
-dotnet ef migrations remove --project src/MotorsportsApp.Data
-```
-
-### Clearing Cache
-Delete the `motorsports.db` file to reset the local cache and database.
+To build the installer with NSIS 3.11 from the repository root, run `makensis -NOCD -DVERSION=0.9.0 packaging/Workbench.nsi` on Linux or `makensis /NOCD /DVERSION=0.9.0 packaging/Workbench.nsi` on Windows. The CI Linux recipe pins the compiler archive checksums. SDK and package pinning support reproducible unsigned builds.

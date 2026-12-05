@@ -1,225 +1,58 @@
-# F1 Live Timing & Analytics
+# Motorsports Workbench
 
-A production-ready Windows desktop application for Formula 1 live timing, analytics, and historical data visualization.
+A native Windows workbench for following and reviewing Formula 1 sessions. Replay timing, inspect car traces, compare stints and look up championship results. The app opens into a fully offline, clearly labelled fictional race.
 
----
+| Workspace | What you can do |
+| --- | --- |
+| Live | Discover current sessions, follow OpenF1 timing with your own token, and export clearly timestamped live snapshots. |
+| Saved | Keep sessions, bookmarks, the replay cursor and loaded traces for offline reviews. |
+| Timing | Scrub recorded positions, gaps and intervals, jump to lap starts and events, and bookmark replay moments. Inspect lap and sector splits, tyre age, weather and race control. Flag favourite drivers and teams. |
+| Telemetry | Compare car channels by elapsed time or estimated lap progress. Inspect a sector-aligned time delta, linked GPS trace and available mini-sector status. |
+| Strategy | Compare full-session tyre stints and pit windows. Review pit-lane and stationary times where recorded. |
+| Championship | Browse historical driver and constructor standings and season calendars from Jolpica-F1. |
+| Pace | Compare recorded lap times, medians and best laps, with an optional pit and opening-lap filter. |
+| Results | Review provider classifications, starting grids and grid-to-finish changes where data is available. |
 
-## 🚀 Quick Start
+## Workbench preview
 
-**New here? Start with the [QUICKSTART.md](QUICKSTART.md) guide!**
+![Aligned telemetry with time delta and linked GPS trace on the simulated Meridian Circuit](docs/screenshots/telemetry.png)
 
-It's a complete beginner-friendly guide that will get you up and running in minutes.
+[Timing and race control](docs/screenshots/timing.png) · [Tyre strategy and pit cycle review](docs/screenshots/strategy.png) · [Lap pace](docs/screenshots/pace.png) · [Session results](docs/screenshots/results.png) · [Weekend guide](docs/screenshots/live.png) · [OpenF1 timing before connection](docs/screenshots/openf1-live.png) · [Sim telemetry with a protocol fixture](docs/screenshots/sim-telemetry.png) · [Saved sessions](docs/screenshots/saved.png) · [Race timeline](docs/screenshots/timeline.png) · [Public motorsport with a protocol fixture](docs/screenshots/public-motorsport.png)
 
-**TL;DR:**
-```batch
-# Windows - Just double-click these files:
-1. build.bat   (builds the app)
-2. run.bat     (runs the app)
+## Run on Windows
 
-# Or use command line:
-build.bat && run.bat
-```
+Download a Windows x64 installer or the self-contained portable app from the [CI builds](https://github.com/finwuh26/motorsportsapp/actions/workflows/ci.yml). Development builds are unsigned. See [installation and checksums](BUILD.md) for details and supported operating systems.
 
-### Available Scripts
+1. Open the app and press **Play** to explore the simulated session. Use the timeline to jump to a point in the race.
+2. To open recorded data, choose an archive year, select **Find sessions**, then choose a completed session and select **Open archive**.
+3. Open **Telemetry**, select two drivers and timed laps, and select **Compare laps**. Hover or use the arrow keys on a focused plot to inspect recorded samples.
+4. Use **Export** for timing, telemetry, aligned delta and lap pace CSVs, or save the loaded session and selected traces as JSON.
 
-| Script | Windows | Linux/Mac | Description |
-|--------|---------|-----------|-------------|
-| **build** | `build.bat` | `./build.sh` | Compiles the application |
-| **run** | `run.bat` | `./run.sh` | Builds and runs the app directly (creates .exe in bin folder) |
-| **publish** | `publish.bat` | `./publish.sh` | Creates standalone distributable .exe (can run on any Windows PC) |
+An OpenF1 archive fetch can take several seconds. Previously fetched feeds can be reopened from the local cache. The app shows when an older cached feed is used or when an optional feed is unavailable.
 
-**What's the difference?**
-- `run.bat` - Builds and runs the app from source. Creates an executable in `bin/Release` folder that requires .NET runtime.
-- `publish.bat` - Creates a fully standalone executable in `publish/win-x64` folder with all dependencies included. This can be distributed to other computers without needing .NET installed.
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+1 through Ctrl+9 | Switch workspace |
+| Ctrl+Page Up / Ctrl+Page Down | Seek to the previous or next lap start |
+| Ctrl+P | Play or pause |
+| Ctrl+D | Return to the offline demonstration |
+| Esc | Cancel a provider request or disconnect in Live |
+| Left and right arrows | Inspect a focused plot or move the replay slider |
 
----
+## Live timing
 
-## Overview
+Open **Live**, add an OpenF1 access token, choose a discovered session and select **Start live**. Live access requires a provider account with live permissions. Read the [live setup and polling guide](docs/LIVE.md).
 
-This application provides real-time F1 live timing, telemetry visualization, deep session analysis, and replay capabilities. Built with .NET 8 and WPF, it offers a modern, high-performance user interface inspired by professional race engineering tools while remaining fully community-friendly and open-source.
+## Offline reviews
 
-## Features
+Save an open session from **Saved** to keep its replay position, bookmarks and loaded traces. Open it later without a provider request. [Offline library guide](docs/SAVED-SESSIONS.md)
 
-### Current Features (Phase 1)
-- ✅ **Multi-layer Architecture**: Clean separation with Models, Data, Services, Core, and Desktop layers
-- ✅ **MVVM Pattern**: Using CommunityToolkit.Mvvm for reactive UI
-- ✅ **Dependency Injection**: Microsoft.Extensions.DependencyInjection for IoC
-- ✅ **Database Support**: SQLite with Entity Framework Core for local caching
-- ✅ **API Integration**: Ergast F1 API client with graceful error handling
-- ✅ **Dark Theme UI**: Motorsport-inspired dark interface
-- ✅ **Upcoming Races**: Display current season calendar
-- ✅ **Driver Information**: Current season driver roster
+## Project status
 
-### Planned Features
+The **Live** workspace includes a free [weekend guide and official browser timing](docs/LIVE.md), [local gameplay telemetry](docs/SIM-TELEMETRY.md), [public motorsport timing](docs/PUBLIC-MOTORSPORT.md), and optional paid OpenF1 timing in the app.
 
-#### Live Timing (Phase 4)
-- Real-time leaderboard with tyre compounds, gaps, intervals
-- Sector times and mini-sector performance
-- Live track map with car positions and speed traces
-- DRS and pit status indicators
-- Session control awareness (flags, safety car, VSC)
+Race Timeline lets you search published exchanges, pit stops and race-control messages, review the lead-in, and mark moments to revisit. [Timeline guide](docs/RACE-TIMELINE.md). Pit Cycle Review compares reported head-to-head gaps around nearby stops, with replay jumps and race-control context. [Review method](docs/PIT-CYCLES.md). Live timing, historical review and the offline demo are available in this preview. Higher-fidelity positioning and signed automatic delivery are on the [public roadmap](FEATURES.md). [Data coverage and terms](docs/DATA-SOURCES.md), [branding](docs/BRANDING.md), [lap analysis methodology](docs/LAP-ANALYSIS.md), [architecture](ARCHITECTURE.md), [verification](docs/VERIFICATION.md), [maintenance](docs/MAINTENANCE.md) and the [changelog](CHANGELOG.md) describe the implementation in detail.
 
-#### Session Replay (Phase 5)
-- Record full sessions locally (timing, telemetry, events)
-- Scrubbable timeline with pause, rewind, fast-forward
-- Side-by-side driver/lap comparisons
+[Build locally](BUILD.md) · [Develop](DEVELOPMENT.md) · [Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md)
 
-#### Analysis & Stats (Phase 6)
-- Lap-by-lap tyre degradation graphs
-- Stint analysis and pit strategy visualization
-- Historical comparisons across seasons
-- Qualifying pace deltas and race pace averages
-
-#### User Experience (Phase 7)
-- Keyboard shortcuts and controller support
-- Multiple layout modes (Race Day, Analysis, Replay, Minimal)
-- Fully resizable and dockable panels
-- Optional streamer mode
-- Auto-update system
-- Theming support
-
-#### Extensibility (Phase 8)
-- Plugin system for additional motorsport series
-- Custom overlays and widgets
-- Data export (CSV, JSON)
-- Feature flags for experimental functionality
-
-## Tech Stack
-
-- **Framework**: .NET 8 with WPF
-- **Language**: C#
-- **UI**: WPF with modern dark theme
-- **Graphics**: SkiaSharp for GPU-accelerated rendering
-- **Charts**: LiveCharts for data visualization
-- **MVVM**: CommunityToolkit.Mvvm
-- **Database**: SQLite with Entity Framework Core 8
-- **HTTP**: HttpClient with rate limiting
-- **Data Sources**: 
-  - Ergast F1 API
-  - Jolpica F1 API (planned)
-  - OpenF1 API (planned)
-
-## Architecture
-
-```
-MotorsportsApp/
-├── src/
-│   ├── MotorsportsApp.Desktop/      # WPF Application (UI Layer)
-│   ├── MotorsportsApp.Core/         # Business Logic & ViewModels
-│   ├── MotorsportsApp.Services/     # API Clients & External Services
-│   ├── MotorsportsApp.Data/         # Entity Framework & Database
-│   └── MotorsportsApp.Models/       # Domain Models & DTOs
-```
-
-### Project Responsibilities
-
-- **Desktop**: WPF UI, XAML views, dependency injection setup
-- **Core**: ViewModels, business logic, orchestration
-- **Services**: HTTP clients, API integrations, live timing services
-- **Data**: Entity Framework DbContext, repositories, caching
-- **Models**: Shared domain entities, DTOs, enums
-
-## Building
-
-### Prerequisites
-- .NET 8 SDK or later
-- Windows 10/11 (for running the application)
-- Visual Studio 2022 or JetBrains Rider (recommended for development)
-
-### Build Instructions
-
-```bash
-# Clone the repository
-git clone https://github.com/finwuh26/motorsportsapp.git
-cd motorsportsapp
-
-# Restore dependencies
-dotnet restore
-
-# Build the solution
-dotnet build -c Release
-
-# Run the application (on Windows)
-dotnet run --project src/MotorsportsApp.Desktop -c Release
-```
-
-### Cross-Platform Development
-The class libraries (Models, Services, Data, Core) are cross-platform and can be developed on Windows, macOS, or Linux. The Desktop WPF project requires Windows to run but can be built on other platforms with the EnableWindowsTargeting flag.
-
-## Data Sources
-
-### Ergast F1 API
-- Historical F1 data from 1950 onwards
-- Race schedules, results, driver and constructor information
-- Free and open, no API key required
-- Rate limit: Requests should be reasonable and spaced
-
-### Planned Integrations
-- **Jolpica F1 API**: Additional timing and telemetry data
-- **OpenF1 API**: Real-time session data feeds
-- **Session-specific feeds**: Live timing WebSocket connections
-
-All APIs are abstracted behind a unified interface for easy swapping and graceful fallback.
-
-## Database Schema
-
-SQLite database (`motorsports.db`) stores:
-- **Drivers**: Driver information and metadata
-- **Constructors**: Team information
-- **Circuits**: Track details and coordinates
-- **Sessions**: Race weekend sessions (Practice, Quali, Race)
-- **Timing**: Real-time timing data snapshots
-- **LapData**: Individual lap times and sector splits
-- **Weather**: Track and weather conditions
-
-## Configuration
-
-The application uses:
-- SQLite for local storage (automatically created on first run)
-- HTTP clients with automatic retry and rate limiting
-- Dependency injection for service configuration
-- EF Core migrations for database schema updates
-
-## Contributing
-
-Contributions are welcome! This project follows clean architecture principles and MVVM patterns. Please ensure:
-- Code follows existing patterns and conventions
-- New features include appropriate tests
-- UI changes maintain the dark motorsport theme
-- API integrations respect rate limits and include error handling
-
-## Roadmap
-
-### Phase 1: Foundation ✅ (Current)
-- Project structure and architecture
-- Basic UI and data models
-- Ergast API integration
-- Database setup
-
-### Phase 2: Data Layer (In Progress)
-- Complete API client implementations
-- Caching strategy
-- Rate limiting
-- API fallback logic
-
-### Phase 3: Core UI
-- Main window layouts
-- Navigation system
-- Panel docking
-- Theme system
-
-### Phase 4-10: See problem statement for detailed roadmap
-
-## License
-
-This project is open source. See LICENSE file for details.
-
-## Acknowledgments
-
-- Inspired by f1-dash and professional F1 timing systems
-- Built on community F1 APIs (Ergast, OpenF1, Jolpica)
-- Uses open-source libraries and frameworks
-
-## Disclaimer
-
-This is a fan-made application using publicly available F1 data APIs. It is not affiliated with or endorsed by Formula 1, FIA, or any F1 teams. No proprietary data sources or DRM bypassing is used.
+The code is [MIT licensed](LICENSE), © 2026 MotorsportsApp Contributors. The original project was inspired by f1-dash and professional timing systems. Thanks to the contributors to Ergast, OpenF1, Jolpica-F1 and FastF1. Provider data carries its own terms. This community project is independent of Formula 1, the FIA and the teams.

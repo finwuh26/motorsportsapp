@@ -1,0 +1,100 @@
+<UserControl x:Class="MotorsportsApp.Desktop.LiveWorkspaceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent" Margin="0,12,0,12">
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Button Content="Access token…" Click="AccessTokenClick" IsEnabled="{Binding IsIdle}"/>
+            <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding CanRefresh}" Margin="7,0,0,0"/>
+            <ComboBox Grid.Column="2" ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}"
+                      DisplayMemberPath="DisplayName" Tag="Choose a current OpenF1 session" IsEnabled="{Binding CanRefresh}"
+                      Margin="10,0,0,0" AutomationProperties.Name="Current session"/>
+            <Button Grid.Column="3" Content="Start live" Style="{StaticResource Primary}" Command="{Binding StartCommand}"
+                    IsEnabled="{Binding CanStart}" Margin="7,0,0,0"/>
+            <Button Grid.Column="4" Content="Disconnect" Command="{Binding StopCommand}" IsEnabled="{Binding CanDisconnect}" Margin="7,0,0,0"/>
+            <Button Grid.Column="5" Content="Export CSV" Click="ExportTimingClick" IsEnabled="{Binding CanExport}" Margin="7,0,0,0"
+                    ToolTip="Save the current observations and their provider timestamps"/>
+        </Grid>
+        <Border Grid.Row="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1" Margin="0,10,0,10" Padding="11,8">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Border Background="#111819" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="7,3" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Connection}" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Meta}">
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                <Style.Triggers><DataTrigger Binding="{Binding IsReceiving}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                                </DataTrigger></Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="11,0,0,0">
+                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Freshness}" Style="{StaticResource Meta}" Margin="0,3,0,0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="2.3*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+            <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="12,9">
+                        <TextBlock Text="Live timing" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="Last reported positions, gaps and completed laps" Style="{StaticResource Meta}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding Timing}" AutomationProperties.Name="Live timing leaderboard">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="POS" Binding="{Binding Rank}" Width="45"/>
+                            <DataGridTextColumn Header="CAR" Binding="{Binding Driver.DriverNumber}" Width="45"/>
+                            <DataGridTextColumn Header="DRV" Binding="{Binding Driver.NameAcronym, TargetNullValue=—}" Width="1.1*"/>
+                            <DataGridTemplateColumn Header="TEAM" Width="2*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding Driver.TeamName, TargetNullValue=—}" TextTrimming="CharacterEllipsis"
+                                                              ToolTip="{Binding Driver.TeamName}"/></DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="GAP" Binding="{Binding Gap, TargetNullValue=—}" Width="70"/>
+                            <DataGridTextColumn Header="INT" Binding="{Binding Interval, TargetNullValue=—}" Width="70"/>
+                            <DataGridTextColumn Header="LAST" Binding="{Binding Last}" Width="68" ElementStyle="{StaticResource TimingNumber}"/>
+                            <DataGridTextColumn Header="S1" Binding="{Binding S1}" Width="55" ElementStyle="{StaticResource TimingNumber}"/>
+                            <DataGridTextColumn Header="S2" Binding="{Binding S2}" Width="55" ElementStyle="{StaticResource TimingNumber}"/>
+                            <DataGridTextColumn Header="S3" Binding="{Binding S3}" Width="55" ElementStyle="{StaticResource TimingNumber}"/>
+                            <DataGridTextColumn Header="TYRE" Binding="{Binding Compound, TargetNullValue=—}" Width="80"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+            <Border Grid.Column="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{StaticResource Border}" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="Track conditions" Style="{StaticResource Caption}"/>
+                            <TextBlock Text="{Binding Weather}" Style="{StaticResource Meta}" Foreground="{StaticResource Cool}" Margin="0,3,0,0"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock DockPanel.Dock="Top" Text="Race control" Style="{StaticResource Caption}" Margin="10,9,10,6"/>
+                    <ListBox ItemsSource="{Binding Messages}" Background="Transparent" BorderThickness="0"
+                             Foreground="{StaticResource Text}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             AutomationProperties.Name="Live race control messages">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Margin="6,2" Padding="0,4">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Date.UtcDateTime, StringFormat={}{0:HH:mm:ss} UTC}" Style="{StaticResource Meta}"/>
+                                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,192 +1,27 @@
-# Architecture Overview
+# Architecture
 
-## System Architecture
+| Project | Responsibility |
+| --- | --- |
+| Desktop | Native WPF composition, reusable dark control templates, title chrome, tray lifecycle, file dialogs and custom plots. |
+| Core | CommunityToolkit MVVM commands, session selection, favourites, playback and workspace preferences. |
+| Services | Provider-specific contracts, bounded asynchronous HTTP, local archive orchestration, export and update verification. |
+| Models | Provider-neutral records and an immutable-by-convention replay index. |
+| Data | Parameterized SQLite response storage, atomic preference writes and bounded local diagnostics. |
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     Desktop (WPF UI)                        │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │
-│  │  MainWindow  │  │ LiveTiming   │  │   Analysis   │     │
-│  │    View      │  │     View     │  │     View     │     │
-│  └──────────────┘  └──────────────┘  └──────────────┘     │
-└─────────────────────────────────────────────────────────────┘
-                            │
-                            ▼
-┌─────────────────────────────────────────────────────────────┐
-│                   Core (ViewModels)                         │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │
-│  │     Main     │  │ LiveTiming   │  │   Analysis   │     │
-│  │  ViewModel   │  │  ViewModel   │  │  ViewModel   │     │
-│  └──────────────┘  └──────────────┘  └──────────────┘     │
-└─────────────────────────────────────────────────────────────┘
-                            │
-        ┌───────────────────┴───────────────────┐
-        ▼                                       ▼
-┌──────────────────────┐            ┌──────────────────────┐
-│  Services            │            │  Data (EF Core)      │
-│  ┌────────────────┐  │            │  ┌────────────────┐  │
-│  │ Cached         │  │            │  │   DbContext    │  │
-│  │ F1DataService  │  │            │  └────────────────┘  │
-│  │  (Decorator)   │  │            │  ┌────────────────┐  │
-│  └────────────────┘  │            │  │ Repositories   │  │
-│         │            │            │  └────────────────┘  │
-│  ┌──────▼────────┐   │            │         │           │
-│  │  Composite    │   │            │         ▼           │
-│  │ F1DataService │   │            │   ┌──────────┐      │
-│  │  (Fallback)   │   │            │   │  SQLite  │      │
-│  └───────────────┘   │            │   └──────────┘      │
-│    │         │       │            └──────────────────────┘
-│    ▼         ▼       │
-│ ┌──────┐ ┌──────┐   │
-│ │Ergast│ │OpenF1│   │
-│ │ API  │ │ API  │   │
-│ └──────┘ └──────┘   │
-└──────────────────────┘
-```
+The shell starts with the deterministic offline demo. Network requests begin only after an explicit action. Each provider has its own routing and rate gate. Responses are size limited, validated and written to the cache before they reach the view model. Cancellation flows from desktop commands to HTTP and SQLite scheduling. Optional archive feeds can fail independently. The UI preserves the old session until a new one is ready.
 
-## Data Flow
+Replay indexes events by driver once. Each frame uses binary lookup of the most recent recorded value at or before the cursor. Completed laps appear only after an observed start plus a positive lap time. Tyre age uses a recorded lap boundary and provider stint starting age. Positions, gaps and intervals can arrive at different times and are shown as last known observations. Unavailable values remain blank. Adjusting the replay slider creates a new frame without re-fetching data.
 
-### 1. User Interaction
-```
-User Action → View → ViewModel → Command → Service → API/Database
-```
+Plots render into retained WPF geometries and cache their static layers between pointer updates. Brake, gear and DRS status use step lines. A gap in samples breaks the line. The car chart supports elapsed time and a sector-calibrated progress axis when both speed feeds pass coverage checks. A linked cursor locates the nearest recorded GPS sample on lap A. Pace and classification are computed at session or selection changes, independently of replay frames. GPS geometry uses OpenF1 relative coordinates and the active lap, with hover and keyboard inspection. The timing grid uses recycled rows. The replay timer stops when playback pauses or the window is minimized.
 
-### 2. API Response
-```
-API → Service → Cache → ViewModel → View → User
-```
+## Storage and distribution
 
-### 3. Live Data
-```
-WebSocket → LiveTimingService → Event → ViewModel → ObservableCollection → View
-```
+Storage lives under `%LOCALAPPDATA%\MotorsportsWorkbench`. Raw response payloads are limited to 80 MiB and 240 entries. SQLite pages, indexes and the WAL add overhead. HTTP and disk gates bound concurrent requests and database work within a process. The old prototype database remains separate.
 
-## Key Components
+The Windows x64 artifact is built from the pinned SDK and checked-in lock files. A portable bundle embeds the desktop runtime and extracts native dependencies as needed. NSIS packages the same portable artifact for per-user installation.
 
-### Desktop Layer
-- **MainWindow**: Application shell with navigation
-- **Views**: XAML user controls for different features
-- **Resources**: Styles, templates, converters
+The stable update protocol starts with [the manifest verifier](docs/UPDATES.md). A signing key, delivery location and installer consent flow are release tasks.
 
-### Core Layer
-- **ViewModels**: Observable objects with commands
-- **Business Logic**: Domain-specific operations
-- **Validation**: Input validation rules
+Live session discovery and polling run on a separate view model and bounded timing state. The HTTP transport shares OpenF1 pacing between archival and live requests, and live responses bypass the cache. [Read the live flow](docs/LIVE.md).
 
-### Services Layer
-- **API Clients**: HTTP communication with F1 APIs
-- **Caching**: Memory cache decorator
-- **Live Timing**: WebSocket service for real-time data
-- **Health Checks**: API availability monitoring
-
-### Data Layer
-- **DbContext**: Entity Framework configuration
-- **Entities**: Database models
-- **Repositories**: Data access patterns
-- **Migrations**: Database schema versioning
-
-### Models Layer
-- **Domain Models**: Core business entities
-- **DTOs**: Data transfer objects
-- **Enums**: Type-safe constants
-
-## Design Patterns
-
-### MVVM (Model-View-ViewModel)
-- Separates UI from business logic
-- Uses data binding for reactive UI
-- Commands for user interactions
-
-### Decorator Pattern
-```
-IF1DataService
-    └─ CachedF1DataService
-        └─ CompositeF1DataService
-            ├─ ErgastApiClient
-            └─ OpenF1ApiClient
-```
-
-### Repository Pattern
-- Abstracts data access
-- Enables testing
-- Centralizes data logic
-
-### Dependency Injection
-- Constructor injection throughout
-- Service lifetime management
-- Loose coupling
-
-### Observer Pattern
-- ObservableCollection for UI binding
-- Events for cross-component communication
-- INotifyPropertyChanged for property updates
-
-## Technology Stack
-
-| Layer | Technologies |
-|-------|-------------|
-| UI | WPF, XAML, SkiaSharp, LiveCharts |
-| Logic | C# 12, .NET 8 |
-| MVVM | CommunityToolkit.Mvvm |
-| Data | EF Core 8, SQLite |
-| HTTP | HttpClient, System.Text.Json |
-| DI | Microsoft.Extensions.DependencyInjection |
-| Caching | Microsoft.Extensions.Caching.Memory |
-| Logging | Microsoft.Extensions.Logging |
-
-## Performance Optimizations
-
-### Caching Strategy
-- Memory cache for API responses
-- SQLite for persistent storage
-- Cache expiration policies per data type
-
-### Async/Await
-- Non-blocking I/O operations
-- Responsive UI
-- Parallel API calls
-
-### Data Binding
-- ObservableCollection for efficient updates
-- Value converters for data transformation
-- Template selectors for dynamic UI
-
-## Security Considerations
-
-### API Safety
-- No API keys stored
-- Rate limiting
-- Timeout policies
-- Error handling
-
-### Data Privacy
-- Local-only storage
-- No user tracking
-- No telemetry (optional)
-
-### Code Security
-- Input validation
-- SQL injection prevention (EF Core)
-- XSS prevention in UI
-
-## Extensibility Points
-
-### Plugin System (Planned)
-- Interface-based plugins
-- Dynamic assembly loading
-- Isolated plugin contexts
-
-### Custom Data Sources
-- Implement IF1DataService
-- Register in DI container
-- Automatic fallback integration
-
-### UI Themes
-- Resource dictionaries
-- Dynamic theme switching
-- Custom color schemes
-
-### Export Formats
-- IDataExporter interface
-- CSV, JSON, XML exporters
-- Custom format support
+Saved reviews use a separate SQLite table and explicit capacity limits. The versioned local payload preserves the cursor, notes and loaded traces. Replay cues are computed from recorded lap starts and race-control messages when the session or selected driver changes. [Offline review behavior](docs/SAVED-SESSIONS.md)
