@@ -17,7 +17,7 @@ A native Windows workbench for following and reviewing Formula 1 sessions. Repla
 
 ![Aligned telemetry with time delta and linked GPS trace on the simulated Meridian Circuit](docs/screenshots/telemetry.png)
 
-[Timing and race control](docs/screenshots/timing.png) · [Tyre strategy](docs/screenshots/strategy.png) · [Lap pace](docs/screenshots/pace.png) · [Session results](docs/screenshots/results.png) · [Live workspace before connection](docs/screenshots/live.png)
+[Timing and race control](docs/screenshots/timing.png) · [Tyre strategy](docs/screenshots/strategy.png) · [Lap pace](docs/screenshots/pace.png) · [Session results](docs/screenshots/results.png) · [Live workspace before connection](docs/screenshots/live.png) · [Saved sessions](docs/screenshots/saved.png)
 
 ## Run on Windows
 
