@@ -86,10 +86,10 @@ public static class Export
 
     public static byte[] RaceTimelineCsv(SessionData data, IReadOnlyList<RaceEvent> events)
     {
-        var output = new StringBuilder("source,session_key,utc,elapsed_s,category,driver,other_driver,detail\r\n");
+        var output = new StringBuilder("source,session_key,utc,elapsed_s,category,driver,other_driver,detail,gap_b_minus_a_before_s,gap_b_minus_a_after_s,gap_change_s\r\n");
         foreach (var item in events)
             Append(output, data.Source, data.Session.SessionKey, item.At, item.Seconds,
-                item.Category, item.Driver, item.OtherDriver, item.Detail);
+                item.Category, item.Driver, item.OtherDriver, item.Detail, item.BeforeGap, item.AfterGap, item.GapChange);
         return Encoding.UTF8.GetBytes(output.ToString());
     }
 

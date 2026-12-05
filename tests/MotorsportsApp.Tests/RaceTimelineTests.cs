@@ -46,6 +46,31 @@ public sealed class RaceTimelineTests
     }
 
     [Fact]
+    public void MeasuresFreshGapsOnEachSideOfTheExchange()
+    {
+        var demo = DemoSession.Create();
+        var start = demo.Session.DateStart;
+        var exchange = new PositionExchange(0, start.AddSeconds(100), 17, 21, 1);
+        var data = demo with
+        {
+            PositionExchanges = [exchange], PitStops = [], Messages = [],
+            Positions = [new(21, start, 1), new(17, start.AddSeconds(100), 1)],
+            Intervals = [new(17, start.AddSeconds(84), "2.4", null), new(21, start.AddSeconds(85), null, null),
+                new(17, start.AddSeconds(114), null, null), new(21, start.AddSeconds(112), "1.3", null)]
+        };
+        var item = Assert.Single(RaceTimeline.Build(data));
+        Assert.Equal((-2.4, 1.3, 3.7), (item.BeforeGap, item.AfterGap, item.GapChange));
+        var settledTooEarly = data.Intervals[3] with { Date = exchange.Date };
+        var missing = Assert.Single(RaceTimeline.Build(data with
+        {
+            Intervals = [.. data.Intervals[..3], settledTooEarly]
+        }));
+        Assert.Equal(-2.4, missing.BeforeGap);
+        Assert.Null(missing.AfterGap);
+        Assert.Null(missing.GapChange);
+    }
+
+    [Fact]
     public void CsvKeepsSessionProvenanceAndNeutralizesMessageFormulas()
     {
         var demo = DemoSession.Create();

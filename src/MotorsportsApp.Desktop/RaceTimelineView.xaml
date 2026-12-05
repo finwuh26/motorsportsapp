@@ -8,6 +8,7 @@
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Race timeline" Style="{StaticResource Caption}"/>
                     <TextBlock Text="{Binding TimelineCount}" Style="{StaticResource Meta}"/>
+                    <TextBlock Text="Gap B − A · positive means B trails A" Style="{StaticResource Meta}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <TextBlock Text="Event search" VerticalAlignment="Center" Margin="0,0,8,0" Style="{StaticResource Meta}"/>
@@ -41,6 +42,10 @@
                     <DataGridTextColumn Header="SESSION TIME" Binding="{Binding Clock}" Width="115" ElementStyle="{StaticResource TimingNumber}"/>
                     <DataGridTextColumn Header="EVENT" Binding="{Binding Category}" Width="158"/>
                     <DataGridTextColumn Header="DETAIL" Binding="{Binding Detail}" Width="*"/>
+                    <DataGridTextColumn Header="GAP −15 s" Binding="{Binding BeforeGap, StringFormat={}{0:+0.00;-0.00;0.00}, TargetNullValue=—}"
+                                        Width="94" ElementStyle="{StaticResource TimingNumber}"/>
+                    <DataGridTextColumn Header="GAP +15 s" Binding="{Binding AfterGap, StringFormat={}{0:+0.00;-0.00;0.00}, TargetNullValue=—}"
+                                        Width="94" ElementStyle="{StaticResource TimingNumber}"/>
                 </DataGrid.Columns>
             </DataGrid>
         </DockPanel>

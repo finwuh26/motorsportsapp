@@ -1,4 +1,3 @@
-using System.Globalization;
 using MotorsportsApp.Models.Domain;
 
 namespace MotorsportsApp.Services.Analysis;
@@ -17,8 +16,6 @@ public sealed record PitCycle(PitStop A, PitStop B, DateTimeOffset Before, DateT
 public static class PitCycleReview
 {
     private const int MatchLaps = 3;
-    private static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(15);
-    private static readonly TimeSpan MaxSkew = TimeSpan.FromSeconds(6);
 
     public static PitCycle[] Compare(SessionData session, Driver? a, Driver? b)
     {
@@ -31,8 +28,11 @@ public static class PitCycleReview
         if (stopsA.Length == 0 || stopsB.Length == 0)
             return [];
 
-        var timingA = new GapHistory(session, a.DriverNumber);
-        var timingB = new GapHistory(session, b.DriverNumber);
+        ReportedGapHistory Timing(int number) => new(
+            session.Intervals.Where(item => item.DriverNumber == number),
+            session.Positions.Where(item => item.DriverNumber == number));
+        var timingA = Timing(a.DriverNumber);
+        var timingB = Timing(b.DriverNumber);
         var result = new List<PitCycle>();
         foreach (var first in stopsA)
         {
@@ -55,7 +55,8 @@ public static class PitCycleReview
                 .OrderBy(message => message.Date)
                 .Select(message => $"{message.Date.UtcDateTime:HH:mm:ss} UTC  {message.Message}").ToArray();
             result.Add(new(first, second, before, after,
-                GapAt(timingA, timingB, before), GapAt(timingA, timingB, after), messages));
+                ReportedGapHistory.DifferenceAt(timingA, timingB, before),
+                ReportedGapHistory.DifferenceAt(timingA, timingB, after), messages));
         }
         return result.ToArray();
     }
@@ -72,32 +73,4 @@ public static class PitCycleReview
 
     private static DateTimeOffset Earlier(DateTimeOffset a, DateTimeOffset b) => a <= b ? a : b;
     private static DateTimeOffset Later(DateTimeOffset a, DateTimeOffset b) => a >= b ? a : b;
-
-    private static double? GapAt(GapHistory a, GapHistory b, DateTimeOffset time)
-    {
-        var left = a.At(time);
-        var right = b.At(time);
-        return left is { } first && right is { } second && (first.Date - second.Date).Duration() <= MaxSkew
-            ? second.Gap - first.Gap : null;
-    }
-
-    private sealed class GapHistory(SessionData session, int driver)
-    {
-        private readonly Interval[] intervals = session.Intervals.Where(item => item.DriverNumber == driver)
-            .OrderBy(item => item.Date).ToArray();
-        private readonly Position[] positions = session.Positions.Where(item => item.DriverNumber == driver)
-            .OrderBy(item => item.Date).ToArray();
-
-        public (DateTimeOffset Date, double Gap)? At(DateTimeOffset time)
-        {
-            var observation = intervals.LastOrDefault(item => item.Date <= time);
-            if (observation is null || time - observation.Date > MaxAge)
-                return null;
-            if (string.IsNullOrWhiteSpace(observation.GapToLeader))
-                return positions.LastOrDefault(item => item.Date <= observation.Date)?.Rank == 1
-                    ? (observation.Date, 0d) : null;
-            return double.TryParse(observation.GapToLeader, NumberStyles.Float, CultureInfo.InvariantCulture, out var gap) &&
-                gap is >= 0 and <= 3600 ? (observation.Date, gap) : null;
-        }
-    }
 }

@@ -88,13 +88,15 @@ static async Task ProbePublicApis()
         var jolpica = new JolpicaArchive(provider);
         var seasons = jolpica.StandingsAsync(2024, false, token);
         var calendar = jolpica.CalendarAsync(2024, token);
+        var weekend = jolpica.CalendarAsync(2026, token);
         var catalog = await archive.SessionsAsync(2023, token);
         var session = catalog.Value.Single(item => item.SessionKey == 9165);
         var (race, status) = await archive.SessionAsync(session, token);
         Console.WriteLine($"OpenF1 key {session.SessionKey}: {race.Drivers.Length} drivers, {race.Positions.Length} positions, {race.Intervals.Length} intervals, {race.Laps.Length} laps, {race.Stints.Length} stints, {race.Weather.Length} weather, {race.Messages.Length} messages, {race.PitStops.Length} pits ({status})");
         var timeline = RaceTimeline.Build(race);
         var exchangeCount = timeline.Count(item => item.Kind == RaceEventKind.PositionExchange);
-        Console.WriteLine($"Singapore timeline: {timeline.Length} events, {exchangeCount} published position exchanges");
+        var pairedCoverage = timeline.Count(item => item.BeforeGap.HasValue && item.AfterGap.HasValue);
+        Console.WriteLine($"Singapore timeline: {timeline.Length} events, {exchangeCount} published exchanges, {pairedCoverage} with gap context on both sides");
         var driver = race.Drivers.Single(item => item.DriverNumber == 55);
         var lap = race.Laps.Single(item => item.DriverNumber == 55 && item.LapNumber == 12);
         var trace = await archive.TraceAsync(race.Session, driver, lap, includeRoute: true, token);
@@ -132,7 +134,10 @@ static async Task ProbePublicApis()
         var standings = await seasons;
         var races = await calendar;
         Console.WriteLine($"Jolpica 2024: {standings.Value.Length} driver standings, {races.Value.Length} races");
-        if (exchangeCount == 0 || race.Positions.Length == 0 || race.Intervals.Length == 0 || race.PitStops.Length == 0
+        var abuDhabi = (await weekend).Value.Single(item => item.Name.Contains("Abu Dhabi", StringComparison.Ordinal));
+        var timedSessions = abuDhabi.Sessions.Count(item => item.Start.HasValue);
+        Console.WriteLine($"Jolpica {abuDhabi.Name} 2026: {timedSessions} timed sessions, race at {abuDhabi.Date:yyyy-MM-dd HH:mm} UTC");
+        if (timedSessions < 5 || pairedCoverage == 0 || exchangeCount == 0 || race.Positions.Length == 0 || race.Intervals.Length == 0 || race.PitStops.Length == 0
             || trace.Value.Samples.Length == 0 || trace.Value.Route.Length == 0
             || standings.Value.Length == 0 || races.Value.Length == 0
             || comparison.Comparison is null || race.Results.Length == 0 || gridRace.Data.StartingGrid.Length == 0 || !reviewMatches)
